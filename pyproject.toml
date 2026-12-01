@@ -25,7 +25,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
-    "dol",
+    "dol>=0.3.96",  # atomic_write
     "dropbox",
     "config2py",
 ]
