@@ -12,4 +12,5 @@
 
    base
    connection
+   shared_folder
    util

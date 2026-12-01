@@ -1,4 +1,4 @@
-> built 2026-10-13 06:59 UTC from b231492 (master) · dropboxdol 0.0.16. Details: build_info.json
+> built 2026-12-01 15:51 UTC from 6b6bdbc (master) · dropboxdol 0.0.17. Details: build_info.json
 
 # index.html.md
 
@@ -9,6 +9,23 @@
 dropbox with a simple (dict-like or list-like) interface
 
 To install:	`pip install dropboxdol`
+
+# A public shared folder, no token
+
+A folder shared as “anyone with the link” can be read without any app key or token:
+
+```python
+from dropboxdol import DropboxSharedFolderZip, shared_folder_name
+
+url = "https://www.dropbox.com/scl/fo/..."
+shared_folder_name(url)                      # the folder's name (headers only)
+s = DropboxSharedFolderZip(url, include=lambda p: p.endswith(".mp3"))
+list(s)                                      # paths inside the folder
+s["sub/song.mp3"]                            # bytes
+```
+
+It downloads the folder’s zip once (pass `cache_dir=` to keep it between runs,
+`max_bytes=` to cap it), so for a large folder the token-based readers below are cheaper.
 
 # Setup
 
@@ -436,10 +453,165 @@ Access dropbox with dict-like interface.
 
 ### Modules
 
-| [`base`](_autosummary/dropboxdol.base.html.md#module-dropboxdol.base)             | Base functions for dropboxdol.    |
-|------------------------------------------------------------------------------------------|-----------------------------------|
-| [`connection`](_autosummary/dropboxdol.connection.html.md#module-dropboxdol.connection) | Objects to connect to Dropbox.    |
-| [`util`](_autosummary/dropboxdol.util.html.md#module-dropboxdol.util)             | Utility functions for DropboxDOL. |
+| [`base`](_autosummary/dropboxdol.base.html.md#module-dropboxdol.base)                   | Base functions for dropboxdol.                                                       |
+|------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
+| [`connection`](_autosummary/dropboxdol.connection.html.md#module-dropboxdol.connection)       | Objects to connect to Dropbox.                                                       |
+| [`shared_folder`](_autosummary/dropboxdol.shared_folder.html.md#module-dropboxdol.shared_folder) | Read a public Dropbox shared-folder link with no token, through its folder download. |
+| [`util`](_autosummary/dropboxdol.util.html.md#module-dropboxdol.util)                   | Utility functions for DropboxDOL.                                                    |
+
+
+# _autosummary/dropboxdol.shared_folder.html.md
+
+# dropboxdol.shared_folder
+
+Read a public Dropbox shared-folder link with no token, through its folder download.
+
+A shared-folder link (`https://www.dropbox.com/scl/fo/...`) with `dl=1` downloads the
+whole folder as one zip, and its `Content-Disposition` names the folder. That needs no
+app key or access token, unlike `dropboxdol.DropboxLinkReaderWithToken`; the
+cost is a whole-folder download per refresh, so for a large folder the token-based
+reader stays the better choice (i2mint/dropboxdol#8).
+
+```pycon
+>>> download_url("https://www.dropbox.com/scl/fo/abc/xyz?rlkey=k&dl=0")
+'https://www.dropbox.com/scl/fo/abc/xyz?rlkey=k&dl=1'
+```
+
+`DropboxSharedFolderZip(url)` is a `Mapping[str, bytes]` of the files in the folder,
+keyed by their path inside it; `shared_folder_name(url)` is the folder’s name.
+Every request goes through one `http(url)` callable (default: `urllib`, following
+redirects only to Dropbox’s own https hosts), so tests and other clients plug in there.
+
+### Module Attributes
+
+| [`DROPBOX_HOSTS`](_autosummary/dropboxdol.shared_folder.html.md#dropboxdol.shared_folder.DROPBOX_HOSTS)        | Hosts a shared-folder link may name.                                                      |
+|-----------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| [`DROPBOX_FOLDER_PATHS`](_autosummary/dropboxdol.shared_folder.html.md#dropboxdol.shared_folder.DROPBOX_FOLDER_PATHS) | Path prefixes of shared-folder links (`scl/fo` today, `sh` for older links).              |
+| [`DOWNLOAD_DOMAINS`](_autosummary/dropboxdol.shared_folder.html.md#dropboxdol.shared_folder.DOWNLOAD_DOMAINS)     | Domains a download may be redirected to (the host itself or a subdomain of it).           |
+| [`DFLT_MAX_BYTES`](_autosummary/dropboxdol.shared_folder.html.md#dropboxdol.shared_folder.DFLT_MAX_BYTES)       | Default ceiling for the download and for the files it holds, uncompressed.                |
+| [`DFLT_MAX_MEMBERS`](_autosummary/dropboxdol.shared_folder.html.md#dropboxdol.shared_folder.DFLT_MAX_MEMBERS)     | Default ceiling for the number of entries in the zip (each costs memory before any read). |
+
+### Functions
+
+| [`download_url`](_autosummary/dropboxdol.shared_folder.html.md#dropboxdol.shared_folder.download_url)(url)                   | The shared-folder link with `dl=1` (its zip download).                                                                       |
+|--------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| [`shared_folder_name`](_autosummary/dropboxdol.shared_folder.html.md#dropboxdol.shared_folder.shared_folder_name)(url, \*[, http]) | The shared folder's name: its download's file name without `.zip`.                                                           |
+| [`urlopen_dropbox`](_autosummary/dropboxdol.shared_folder.html.md#dropboxdol.shared_folder.urlopen_dropbox)(url, \*[, timeout]) | GET `url` (a response: a context manager with `.headers` and `.read(n)`), following redirects only to Dropbox's https hosts. |
+
+### Classes
+
+| [`DropboxSharedFolderZip`](_autosummary/dropboxdol.shared_folder.html.md#dropboxdol.shared_folder.DropboxSharedFolderZip)(url, \*[, include, ...])   | The files of a public Dropbox shared folder, `{path inside the folder: bytes}`, read from the folder's zip download, with no token.   |
+|----------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+
+### Exceptions
+
+| [`SharedFolderError`](_autosummary/dropboxdol.shared_folder.html.md#dropboxdol.shared_folder.SharedFolderError)   | A shared-folder link that cannot be read (not a folder link, not shared, too big).   |
+|----------------------------------------------------------------------|--------------------------------------------------------------------------------------|
+
+### dropboxdol.shared_folder.DFLT_MAX_BYTES *= 4294967296*
+
+Default ceiling for the download and for the files it holds, uncompressed.
+
+### dropboxdol.shared_folder.DFLT_MAX_MEMBERS *= 100000*
+
+Default ceiling for the number of entries in the zip (each costs memory before any read).
+
+### dropboxdol.shared_folder.DOWNLOAD_DOMAINS *= ('dropbox.com', 'dropboxusercontent.com')*
+
+Domains a download may be redirected to (the host itself or a subdomain of it).
+
+### dropboxdol.shared_folder.DROPBOX_FOLDER_PATHS *= ('/scl/fo/', '/sh/')*
+
+Path prefixes of shared-folder links (`scl/fo` today, `sh` for older links).
+
+### dropboxdol.shared_folder.DROPBOX_HOSTS *= ('dropbox.com', 'www.dropbox.com')*
+
+Hosts a shared-folder link may name.
+
+### *class* dropboxdol.shared_folder.DropboxSharedFolderZip(url, \*, include=None, cache_dir=None, max_bytes=4294967296, max_members=100000, http=<function urlopen_dropbox>)
+
+Bases: [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)
+
+The files of a public Dropbox shared folder, `{path inside the folder: bytes}`,
+read from the folder’s zip download, with no token.
+
+The zip is downloaded once, on first use: into `cache_dir` (then reused by later
+instances, until [`refresh()`](_autosummary/dropboxdol.shared_folder.html.md#dropboxdol.shared_folder.DropboxSharedFolderZip.refresh)), or into an anonymous temporary file that goes
+away with the object. Folder entries and paths that would leave the folder are not
+keys. The download, and the files it holds once uncompressed, may not exceed
+`max_bytes` ([`SharedFolderError`](_autosummary/dropboxdol.shared_folder.html.md#dropboxdol.shared_folder.SharedFolderError) otherwise).
+
+* **Parameters:**
+  * **url** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The shared-folder link (`https://www.dropbox.com/scl/fo/...`).
+  * **include** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`bool`](https://docs.python.org/3/builtins/functions.html#bool)]]) – `include(path) -> bool`: which files are keys (default: all),
+    e.g. `lambda p: p.endswith(".mp3")`. It may not read this store. Excluded files do not count toward
+    `max_bytes` once the zip is here.
+  * **cache_dir** – A folder to keep the zip in, named from the link’s hash.
+  * **max_bytes** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Ceiling for the download and for the included files’ total size.
+  * **max_members** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – Ceiling for the number of entries in the zip.
+  * **http** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)) – `http(url)` returning a response (a context manager with
+    `.headers` and `.read(n)`). Default [`urlopen_dropbox()`](_autosummary/dropboxdol.shared_folder.html.md#dropboxdol.shared_folder.urlopen_dropbox).
+
+Use it as a context manager (or call [`close()`](_autosummary/dropboxdol.shared_folder.html.md#dropboxdol.shared_folder.DropboxSharedFolderZip.close)) to release the open zip.
+Reads are thread-safe; iterating while another thread calls [`refresh()`](_autosummary/dropboxdol.shared_folder.html.md#dropboxdol.shared_folder.DropboxSharedFolderZip.refresh) is not
+(the keys may come from one download and the values from the next).
+
+#### *property* cache_path *: [Optional](https://docs.python.org/3/library/typing.html#typing.Optional)[[Path](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]*
+
+Where the zip is kept, when `cache_dir` is given.
+
+#### close()
+
+Release the open zip (it is reopened, from the cache or a new download, on
+next use).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+#### refresh()
+
+Download the folder again (the cached zip is replaced).
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### *exception* dropboxdol.shared_folder.SharedFolderError
+
+Bases: [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
+
+A shared-folder link that cannot be read (not a folder link, not shared, too big).
+
+### dropboxdol.shared_folder.download_url(url)
+
+The shared-folder link with `dl=1` (its zip download). Refuses anything but an
+https Dropbox shared-folder link, so a caller cannot be made to fetch another host.
+
+```pycon
+>>> download_url("https://dropbox.com/sh/abc/def?dl=0&raw=1")
+'https://dropbox.com/sh/abc/def?dl=1'
+>>> download_url("https://example.com/scl/fo/abc")
+Traceback (most recent call last):
+...
+dropboxdol.shared_folder.SharedFolderError: not a Dropbox shared-folder link (https://www.dropbox.com/scl/fo/...): 'https://example.com/scl/fo/abc'
+```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### dropboxdol.shared_folder.shared_folder_name(url, \*, http=<function urlopen_dropbox>)
+
+The shared folder’s name: its download’s file name without `.zip`. Only the
+response headers are read, not the body. `""` when Dropbox names none. The name
+comes from the server: it is reduced to a plain name (no folder part), but treat
+it as untrusted text.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
+### dropboxdol.shared_folder.urlopen_dropbox(url, , timeout=60)
+
+GET `url` (a response: a context manager with `.headers` and `.read(n)`),
+following redirects only to Dropbox’s https hosts. The default `http` here.
 
 
 # _autosummary/dropboxdol.util.html.md
@@ -462,15 +634,15 @@ Compute the Dropbox file path from the local file path and the local Dropbox fol
 
 The Dropbox file path is the relative path (with forward slashes) prefixed with a slash.
 
-* **Return type:**
-  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
-
 ```pycon
 >>> compute_dbx_file_path("/path/to/Dropbox/file.txt", "/path/to/Dropbox")
 '/file.txt'
 >>> compute_dbx_file_path("/path/to/Dropbox/folder/file.txt", "/path/to/Dropbox")
 '/folder/file.txt'
 ```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### dropboxdol.util.get_config_val(config_key)
 
@@ -507,9 +679,6 @@ Adjust the Dropbox shared URL to include the desired ‘dl’ parameter.
 If the URL already has a ‘dl’ parameter, it is replaced; otherwise, the parameter
 is appended.
 
-* **Return type:**
-  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
-
 ```pycon
 >>> modify_url_dl("https://www.dropbox.com/s/abc123/file.txt?dl=0", 1)
 'https://www.dropbox.com/s/abc123/file.txt?dl=1'
@@ -519,6 +688,9 @@ is appended.
 'https://www.dropbox.com/s/abc123/file.txt?dl=0'
 ```
 
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
+
 
 # about-this-build.html.md
 
@@ -526,16 +698,18 @@ is appended.
 
 # About this build
 
-This documentation was built on **2026-10-13 06:59 UTC** from commit <a href="https://github.com/i2mint/dropboxdol/commit/b23149232d815177b34300282c02d55ce56e105c"><code>b231492</code></a> on branch <code>master</code>, for **dropboxdol 0.0.16** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-01 15:51 UTC** from commit <a href="https://github.com/i2mint/dropboxdol/commit/6b6bdbced3d1d60e1e9c4bd81f9261d08d3538a7"><code>6b6bdbc</code></a> on branch <code>master</code>, for **dropboxdol 0.0.17** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.17) is behind the latest release on PyPI (0.0.18): `pip install dropboxdol` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                          |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/dropboxdol/commit/b23149232d815177b34300282c02d55ce56e105c"><code>b23149232d815177b34300282c02d55ce56e105c</code></a> |
+| Commit              | <a href="https://github.com/i2mint/dropboxdol/commit/6b6bdbced3d1d60e1e9c4bd81f9261d08d3538a7"><code>6b6bdbced3d1d60e1e9c4bd81f9261d08d3538a7</code></a> |
 | Branch              | <code>master</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                     |
 | Working tree        | clean                                                                                                                                                    |
@@ -546,18 +720,18 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/dropboxdol</code>                                                             |
-| Run          | <a href="https://github.com/i2mint/dropboxdol/actions/runs/38359727918">38359727918</a>    |
+| Run          | <a href="https://github.com/i2mint/dropboxdol/actions/runs/46683802285">46683802285</a>    |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>b23149232d815177b34300282c02d55ce56e105c</code> (in the history of the built commit) |
+| Event commit | <code>6b6bdbced3d1d60e1e9c4bd81f9261d08d3538a7</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.14  |
-| Sphinx   | 9.1.0   |
+| epythet  | 0.2.25  |
+| Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
-| Python   | 3.12.15 |
+| Python   | 3.12.16 |
 
 ## Configuration as resolved
 
@@ -573,14 +747,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/dropboxdol/0.0.16/">0.0.16</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/dropboxdol/0.0.18/">0.0.18</a>, newer than the documented version (0.0.17).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/dropboxdol && cd dropboxdol
-git checkout b23149232d815177b34300282c02d55ce56e105c
-pip install "epythet==0.2.14"
+git checkout 6b6bdbced3d1d60e1e9c4bd81f9261d08d3538a7
+pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

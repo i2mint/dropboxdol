@@ -1,0 +1,36 @@
+dropboxdol.shared\_folder
+=========================
+
+.. automodule:: dropboxdol.shared_folder
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      DROPBOX_HOSTS
+      DROPBOX_FOLDER_PATHS
+      DOWNLOAD_DOMAINS
+      DFLT_MAX_BYTES
+      DFLT_MAX_MEMBERS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      download_url
+      shared_folder_name
+      urlopen_dropbox
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+   
+      DropboxSharedFolderZip
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+   
+      SharedFolderError
+   

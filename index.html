@@ -7,6 +7,7 @@
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d88b86f9" />
     <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -67,6 +68,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="_autosummary/dropboxdol.html">dropboxdol</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/dropboxdol.base.html">dropboxdol.base</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/dropboxdol.connection.html">dropboxdol.connection</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autosummary/dropboxdol.shared_folder.html">dropboxdol.shared_folder</a></li>
 <li class="toctree-l3"><a class="reference internal" href="_autosummary/dropboxdol.util.html">dropboxdol.util</a></li>
 </ul>
 </li>
@@ -85,6 +87,7 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#">dropboxdol</a></li>
+<li><a class="reference internal" href="#a-public-shared-folder-no-token">A public shared folder, no token</a></li>
 <li><a class="reference internal" href="#setup">Setup</a></li>
 <li><a class="reference internal" href="#examples">Examples</a><ul>
 <li><a class="reference internal" href="#get-a-dropbox-store">Get a dropbox “store”</a><ul>
@@ -127,6 +130,21 @@ data-aria-dark="Switch to auto color mode">
 <h1>dropboxdol<a class="headerlink" href="#dropboxdol" title="Link to this heading">#</a></h1>
 <p>dropbox with a simple (dict-like or list-like) interface</p>
 <p>To install:	<code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">dropboxdol</span></code></p>
+</section>
+<section id="a-public-shared-folder-no-token">
+<h1>A public shared folder, no token<a class="headerlink" href="#a-public-shared-folder-no-token" title="Link to this heading">#</a></h1>
+<p>A folder shared as “anyone with the link” can be read without any app key or token:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">dropboxdol</span><span class="w"> </span><span class="kn">import</span> <span class="n">DropboxSharedFolderZip</span><span class="p">,</span> <span class="n">shared_folder_name</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">url</span> <span class="o">=</span> <span class="s2">"https://www.dropbox.com/scl/fo/..."</span>
+</span><span data-line="4"><span class="n">shared_folder_name</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>                      <span class="c1"># the folder's name (headers only)</span>
+</span><span data-line="5"><span class="n">s</span> <span class="o">=</span> <span class="n">DropboxSharedFolderZip</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">include</span><span class="o">=</span><span class="k">lambda</span> <span class="n">p</span><span class="p">:</span> <span class="n">p</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".mp3"</span><span class="p">))</span>
+</span><span data-line="6"><span class="nb">list</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>                                      <span class="c1"># paths inside the folder</span>
+</span><span data-line="7"><span class="n">s</span><span class="p">[</span><span class="s2">"sub/song.mp3"</span><span class="p">]</span>                            <span class="c1"># bytes</span>
+</span></pre></div>
+</div>
+<p>It downloads the folder’s zip once (pass <code class="docutils literal notranslate"><span class="pre">cache_dir=</span></code> to keep it between runs,
+<code class="docutils literal notranslate"><span class="pre">max_bytes=</span></code> to cap it), so for a large folder the token-based readers below are cheaper.</p>
 </section>
 <section id="setup">
 <h1>Setup<a class="headerlink" href="#setup" title="Link to this heading">#</a></h1>
@@ -235,7 +253,7 @@ you can update the tokens by doing this:</p>
 </section>
 </section>
 <section id="get-dropbox-links-for-local-files-folders">
-<h2>Get dropbox links for local files/folders<a class="headerlink" href="#get-dropbox-links-for-local-files-folders" title="Link to this heading">#</a></h2>
+<span id="get-dropbox-links-for-local-filesfolders"></span><h2>Get dropbox links for local files/folders<a class="headerlink" href="#get-dropbox-links-for-local-files-folders" title="Link to this heading">#</a></h2>
 <p>(Your token needs the “sharing.write” permission to CREATE a (new) shared link.)</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">dropboxdol</span><span class="w"> </span><span class="kn">import</span> <span class="n">dropbox_link</span>
 </span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">local_file</span> <span class="o">=</span> <span class="s1">'/Users/thorwhalen/Dropbox/Apps/py2store/py2store_data/test.txt'</span>
@@ -260,7 +278,7 @@ you can update the tokens by doing this:</p>
 </div>
 </section>
 <section id="easy-read-write-access-to-your-dropbox-files">
-<h2>Easy read/write access to your dropbox files<a class="headerlink" href="#easy-read-write-access-to-your-dropbox-files" title="Link to this heading">#</a></h2>
+<span id="easy-readwrite-access-to-your-dropbox-files"></span><h2>Easy read/write access to your dropbox files<a class="headerlink" href="#easy-read-write-access-to-your-dropbox-files" title="Link to this heading">#</a></h2>
 <p>A persister for dropbox.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 </span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
@@ -289,7 +307,7 @@ you can update the tokens by doing this:</p>
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-10-13 06:59 UTC from <a href="https://github.com/i2mint/dropboxdol/commit/b23149232d815177b34300282c02d55ce56e105c">b231492</a> (master) · dropboxdol 0.0.16 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-01 15:51 UTC from <a href="https://github.com/i2mint/dropboxdol/commit/6b6bdbced3d1d60e1e9c4bd81f9261d08d3538a7">6b6bdbc</a> (master) · dropboxdol 0.0.17 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -324,7 +342,7 @@ you can update the tokens by doing this:</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=c7cdf6fe"></script>
+      <script src="_static/documentation_options.js?v=63b572e7"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

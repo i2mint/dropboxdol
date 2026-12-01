@@ -7,6 +7,7 @@
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d88b86f9" />
     <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx_autodoc_typehints.css?v=057ac668" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -67,6 +68,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2 current"><a class="current reference internal" href="#">dropboxdol</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="dropboxdol.base.html">dropboxdol.base</a></li>
 <li class="toctree-l3"><a class="reference internal" href="dropboxdol.connection.html">dropboxdol.connection</a></li>
+<li class="toctree-l3"><a class="reference internal" href="dropboxdol.shared_folder.html">dropboxdol.shared_folder</a></li>
 <li class="toctree-l3"><a class="reference internal" href="dropboxdol.util.html">dropboxdol.util</a></li>
 </ul>
 </li>
@@ -121,7 +123,10 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-even"><td><p><a class="reference internal" href="dropboxdol.connection.html#module-dropboxdol.connection" title="dropboxdol.connection"><code class="xref py py-obj docutils literal notranslate"><span class="pre">connection</span></code></a></p></td>
 <td><p>Objects to connect to Dropbox.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="dropboxdol.util.html#module-dropboxdol.util" title="dropboxdol.util"><code class="xref py py-obj docutils literal notranslate"><span class="pre">util</span></code></a></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="dropboxdol.shared_folder.html#module-dropboxdol.shared_folder" title="dropboxdol.shared_folder"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shared_folder</span></code></a></p></td>
+<td><p>Read a public Dropbox shared-folder link with no token, through its folder download.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="dropboxdol.util.html#module-dropboxdol.util" title="dropboxdol.util"><code class="xref py py-obj docutils literal notranslate"><span class="pre">util</span></code></a></p></td>
 <td><p>Utility functions for DropboxDOL.</p></td>
 </tr>
 </tbody>
@@ -169,7 +174,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=c7cdf6fe"></script>
+      <script src="../_static/documentation_options.js?v=63b572e7"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

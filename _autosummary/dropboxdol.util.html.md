@@ -16,15 +16,15 @@ Compute the Dropbox file path from the local file path and the local Dropbox fol
 
 The Dropbox file path is the relative path (with forward slashes) prefixed with a slash.
 
-* **Return type:**
-  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
-
 ```pycon
 >>> compute_dbx_file_path("/path/to/Dropbox/file.txt", "/path/to/Dropbox")
 '/file.txt'
 >>> compute_dbx_file_path("/path/to/Dropbox/folder/file.txt", "/path/to/Dropbox")
 '/folder/file.txt'
 ```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 ### dropboxdol.util.get_config_val(config_key)
 
@@ -61,9 +61,6 @@ Adjust the Dropbox shared URL to include the desired ‘dl’ parameter.
 If the URL already has a ‘dl’ parameter, it is replaced; otherwise, the parameter
 is appended.
 
-* **Return type:**
-  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
-
 ```pycon
 >>> modify_url_dl("https://www.dropbox.com/s/abc123/file.txt?dl=0", 1)
 'https://www.dropbox.com/s/abc123/file.txt?dl=1'
@@ -72,3 +69,6 @@ is appended.
 >>> modify_url_dl("https://www.dropbox.com/s/abc123/file.txt?dl=0", 0)
 'https://www.dropbox.com/s/abc123/file.txt?dl=0'
 ```
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)

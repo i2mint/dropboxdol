@@ -6,6 +6,23 @@ dropbox with a simple (dict-like or list-like) interface
 
 To install:	`pip install dropboxdol`
 
+# A public shared folder, no token
+
+A folder shared as “anyone with the link” can be read without any app key or token:
+
+```python
+from dropboxdol import DropboxSharedFolderZip, shared_folder_name
+
+url = "https://www.dropbox.com/scl/fo/..."
+shared_folder_name(url)                      # the folder's name (headers only)
+s = DropboxSharedFolderZip(url, include=lambda p: p.endswith(".mp3"))
+list(s)                                      # paths inside the folder
+s["sub/song.mp3"]                            # bytes
+```
+
+It downloads the folder’s zip once (pass `cache_dir=` to keep it between runs,
+`max_bytes=` to cap it), so for a large folder the token-based readers below are cheaper.
+
 # Setup
 
 Note: To use `dropboxdol`, you’ll need to have a dropbox access token.

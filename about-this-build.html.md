@@ -2,16 +2,18 @@
 
 # About this build
 
-This documentation was built on **2026-10-13 06:59 UTC** from commit <a href="https://github.com/i2mint/dropboxdol/commit/b23149232d815177b34300282c02d55ce56e105c"><code>b231492</code></a> on branch <code>master</code>, for **dropboxdol 0.0.16** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-01 15:51 UTC** from commit <a href="https://github.com/i2mint/dropboxdol/commit/6b6bdbced3d1d60e1e9c4bd81f9261d08d3538a7"><code>6b6bdbc</code></a> on branch <code>master</code>, for **dropboxdol 0.0.17** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.17) is behind the latest release on PyPI (0.0.18): `pip install dropboxdol` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                          |
 |---------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/dropboxdol/commit/b23149232d815177b34300282c02d55ce56e105c"><code>b23149232d815177b34300282c02d55ce56e105c</code></a> |
+| Commit              | <a href="https://github.com/i2mint/dropboxdol/commit/6b6bdbced3d1d60e1e9c4bd81f9261d08d3538a7"><code>6b6bdbced3d1d60e1e9c4bd81f9261d08d3538a7</code></a> |
 | Branch              | <code>master</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                     |
 | Working tree        | clean                                                                                                                                                    |
@@ -22,18 +24,18 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/dropboxdol</code>                                                             |
-| Run          | <a href="https://github.com/i2mint/dropboxdol/actions/runs/38359727918">38359727918</a>    |
+| Run          | <a href="https://github.com/i2mint/dropboxdol/actions/runs/46683802285">46683802285</a>    |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>b23149232d815177b34300282c02d55ce56e105c</code> (in the history of the built commit) |
+| Event commit | <code>6b6bdbced3d1d60e1e9c4bd81f9261d08d3538a7</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.14  |
-| Sphinx   | 9.1.0   |
+| epythet  | 0.2.25  |
+| Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
-| Python   | 3.12.15 |
+| Python   | 3.12.16 |
 
 ## Configuration as resolved
 
@@ -49,14 +51,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/dropboxdol/0.0.16/">0.0.16</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/dropboxdol/0.0.18/">0.0.18</a>, newer than the documented version (0.0.17).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/dropboxdol && cd dropboxdol
-git checkout b23149232d815177b34300282c02d55ce56e105c
-pip install "epythet==0.2.14"
+git checkout 6b6bdbced3d1d60e1e9c4bd81f9261d08d3538a7
+pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 
