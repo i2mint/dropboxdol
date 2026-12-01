@@ -140,7 +140,9 @@ def _member_path(name: str) -> Optional[str]:
     if name.endswith("/") or "\\" in name:
         return None
     p = PurePosixPath(name.lstrip("/"))
-    if not p.parts or any(part in ("..", ".", "") for part in name.lstrip("/").split("/")):
+    if not p.parts or any(
+        part in ("..", ".", "") for part in name.lstrip("/").split("/")
+    ):
         return None
     return str(p)
 
