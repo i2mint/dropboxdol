@@ -13,6 +13,12 @@ from dropboxdol.base import (
     DropboxTextStore,  # deprecated: Use DropboxTextFiles instead
 )
 
+from dropboxdol.shared_folder import (  # token-free: a public shared-folder link
+    DropboxSharedFolderZip,
+    shared_folder_name,
+    SharedFolderError,
+)
+
 from dropboxdol.util import (
     config_store,
 )
