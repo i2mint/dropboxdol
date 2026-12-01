@@ -42,16 +42,16 @@ class FakeHttp:
 
     def __init__(self, body, *, headers=None):
         self.body, self.urls, self.responses = body, [], []
-        self.headers = {
+        self.headers = {  # Content-Length is the body's, unless given here
             "Content-Disposition": "attachment; filename=\"My folder.zip\"; "
             "filename*=UTF-8''My%20folder%20%C3%A9.zip",
-            "Content-Length": str(len(body)),
             **(headers or {}),
         }
 
     def __call__(self, url):
         self.urls.append(url)
-        response = _Response(self.body, self.headers)
+        headers = {"Content-Length": str(len(self.body)), **self.headers}
+        response = _Response(self.body, headers)
         self.responses.append(response)
         return response
 
@@ -192,3 +192,80 @@ def test_redirects_go_only_to_dropbox_https_hosts(target, allowed):
     else:
         with pytest.raises(SharedFolderError):
             handler.redirect_request(req, None, 302, "Found", {}, target)
+
+
+# review fixes ------------------------------------------------------------------
+
+
+def test_a_bad_body_never_reaches_the_cache(tmp_path):
+    html = FakeHttp(b"<html>too many requests</html>")
+    with pytest.raises(SharedFolderError, match="zip"):
+        list(DropboxSharedFolderZip(LINK, cache_dir=tmp_path, http=html))
+    assert list(tmp_path.iterdir()) == []  # nothing cached, so the next run retries
+    good = FakeHttp(_zip(FILES))
+    assert dict(DropboxSharedFolderZip(LINK, cache_dir=tmp_path, http=good)) == FILES
+
+
+def test_a_truncated_download_is_refused_and_not_cached(tmp_path):
+    body = _zip(FILES)
+    short = FakeHttp(body[: len(body) // 2], headers={"Content-Length": str(len(body))})
+    with pytest.raises(SharedFolderError, match="stopped"):
+        list(DropboxSharedFolderZip(LINK, cache_dir=tmp_path, http=short))
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_refresh_that_gets_a_bad_body_keeps_the_good_cache(tmp_path):
+    http = FakeHttp(_zip(FILES))
+    s = DropboxSharedFolderZip(LINK, cache_dir=tmp_path, http=http)
+    assert dict(s) == FILES
+    http.body = b"<html>sign in</html>"
+    with pytest.raises(SharedFolderError):
+        s.refresh()
+    assert dict(s) == FILES  # reopened from the cache, which was kept
+    assert dict(DropboxSharedFolderZip(LINK, cache_dir=tmp_path, http=http)) == FILES
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "https://evil@www.dropbox.com/scl/fo/x",
+        "https://user:pw@www.dropbox.com/scl/fo/x",
+        "https://www.dropbox.com:8443/scl/fo/x",
+    ],
+)
+def test_a_user_or_port_in_the_link_is_refused(bad):
+    with pytest.raises(SharedFolderError):
+        download_url(bad)
+
+
+def test_the_first_of_entries_naming_one_path_wins():
+    s = DropboxSharedFolderZip(
+        LINK, http=FakeHttp(_zip({"a.mp3": b"first"}, extra=[("/a.mp3", b"second")]))
+    )
+    assert dict(s) == {"a.mp3": b"first"}
+
+
+def test_max_members_refuses_a_zip_of_too_many_entries():
+    many = {f"f{i}": b"" for i in range(20)}
+    with pytest.raises(SharedFolderError, match="entries"):
+        list(DropboxSharedFolderZip(LINK, http=FakeHttp(_zip(many)), max_members=10))
+
+
+def test_the_folder_name_is_a_plain_name():
+    for header, expected in [
+        ('attachment; filename="../../etc/passwd.zip"', "passwd"),
+        ("attachment; filename*=UTF-8''a%2Fb%5Cc.zip", "c"),
+        ('attachment; filename="...zip"', ""),
+    ]:
+        http = FakeHttp(b"", headers={"Content-Disposition": header})
+        assert shared_folder_name(LINK, http=http) == expected
+
+
+def test_an_include_that_reads_the_store_is_refused_not_hung():
+    holder = {}
+    s = DropboxSharedFolderZip(
+        LINK, include=lambda path: path in holder["s"], http=FakeHttp(_zip(FILES))
+    )
+    holder["s"] = s
+    with pytest.raises(RuntimeError, match="include"):
+        len(s)

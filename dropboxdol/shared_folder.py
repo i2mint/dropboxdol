@@ -34,6 +34,8 @@ DROPBOX_FOLDER_PATHS = ("/scl/fo/", "/sh/")
 DOWNLOAD_DOMAINS = ("dropbox.com", "dropboxusercontent.com")
 #: Default ceiling for the download and for the files it holds, uncompressed.
 DFLT_MAX_BYTES = 4 * 1024**3
+#: Default ceiling for the number of entries in the zip (each costs memory before any read).
+DFLT_MAX_MEMBERS = 100_000
 HTTP_TIMEOUT_S = 60
 CHUNK = 1024 * 1024
 USER_AGENT = "dropboxdol"
@@ -57,7 +59,7 @@ def download_url(url: str) -> str:
     parts = urllib.parse.urlsplit((url or "").strip())
     if (
         parts.scheme != "https"
-        or (parts.hostname or "").lower() not in DROPBOX_HOSTS
+        or parts.netloc.lower() not in DROPBOX_HOSTS  # no user, password or port
         or not parts.path.startswith(DROPBOX_FOLDER_PATHS)
     ):
         raise SharedFolderError(
@@ -118,10 +120,14 @@ def _filename_of(headers) -> str:
 
 def shared_folder_name(url: str, *, http: Callable = urlopen_dropbox) -> str:
     """The shared folder's name: its download's file name without ``.zip``. Only the
-    response headers are read, not the body. ``""`` when Dropbox names none."""
+    response headers are read, not the body. ``""`` when Dropbox names none. The name
+    comes from the server: it is reduced to a plain name (no folder part), but treat
+    it as untrusted text."""
     with http(download_url(url)) as response:
         name = _filename_of(response.headers)
-    return name[:-4] if name.lower().endswith(".zip") else name
+    name = re.split(r"[/\\]", name)[-1].strip()
+    name = name[:-4] if name.lower().endswith(".zip") else name
+    return "" if name in (".", "..") else name
 
 
 def _member_path(name: str) -> Optional[str]:
@@ -151,14 +157,17 @@ class DropboxSharedFolderZip(Mapping):
 
     :param url: The shared-folder link (``https://www.dropbox.com/scl/fo/...``).
     :param include: ``include(path) -> bool``: which files are keys (default: all),
-        e.g. ``lambda p: p.endswith(".mp3")``. Excluded files do not count toward
+        e.g. ``lambda p: p.endswith(".mp3")``. It may not read this store. Excluded files do not count toward
         ``max_bytes`` once the zip is here.
     :param cache_dir: A folder to keep the zip in, named from the link's hash.
     :param max_bytes: Ceiling for the download and for the included files' total size.
+    :param max_members: Ceiling for the number of entries in the zip.
     :param http: ``http(url)`` returning a response (a context manager with
         ``.headers`` and ``.read(n)``). Default :func:`urlopen_dropbox`.
 
     Use it as a context manager (or call :meth:`close`) to release the open zip.
+    Reads are thread-safe; iterating while another thread calls :meth:`refresh` is not
+    (the keys may come from one download and the values from the next).
     """
 
     def __init__(
@@ -168,6 +177,7 @@ class DropboxSharedFolderZip(Mapping):
         include: Optional[Callable[[str], bool]] = None,
         cache_dir=None,
         max_bytes: int = DFLT_MAX_BYTES,
+        max_members: int = DFLT_MAX_MEMBERS,
         http: Callable = urlopen_dropbox,
     ):
         self.url = url
@@ -175,8 +185,10 @@ class DropboxSharedFolderZip(Mapping):
         self.include = include
         self.cache_dir = None if cache_dir is None else Path(cache_dir)
         self.max_bytes = max_bytes
+        self.max_members = max_members
         self.http = http
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()  # re-entrant, so a re-entry is refused, not hung
+        self._opening = False
         self._file = None  # the open zip's file object
         self._zip = None
         self._members = None  # {path: ZipInfo}
@@ -240,29 +252,20 @@ class DropboxSharedFolderZip(Mapping):
         """Open the zip if it is not (holding ``_lock``): the cached one, else a
         download."""
         if self._members is None:
+            if self._opening:
+                raise RuntimeError(
+                    "include() read the store it is choosing the keys of"
+                )
             cached = self.cache_path
-            self._open(download=not (cached and cached.is_file()))
+            self._opening = True
+            try:
+                self._open(download=not (cached and cached.is_file()))
+            finally:
+                self._opening = False
 
     def _open(self, *, download: bool) -> None:
         cached = self.cache_path
-        if download:
-            if cached is None:
-                fh = tempfile.TemporaryFile()
-                try:
-                    for chunk in self._download_chunks():
-                        fh.write(chunk)
-                except BaseException:
-                    fh.close()
-                    raise
-                fh.seek(0)
-            else:
-                from dol import atomic_write  # a crash leaves the old zip, or none
-
-                cached.parent.mkdir(parents=True, exist_ok=True)
-                atomic_write(cached, self._download_chunks())
-                fh = open(cached, "rb")
-        else:
-            fh = open(cached, "rb")
+        fh = self._download() if download else open(cached, "rb")
         try:
             if not zipfile.is_zipfile(fh):
                 raise SharedFolderError(
@@ -271,10 +274,29 @@ class DropboxSharedFolderZip(Mapping):
                 )
             z = zipfile.ZipFile(fh)
             members = self._chosen_members(z)
+            if download and cached is not None:
+                # only a download that checked out replaces the cached zip
+                from dol import atomic_write  # a crash leaves the old zip, or none
+
+                cached.parent.mkdir(parents=True, exist_ok=True)
+                fh.seek(0)
+                atomic_write(cached, iter(lambda: fh.read(CHUNK), b""))
         except BaseException:
             fh.close()
             raise
         self._file, self._zip, self._members = fh, z, members
+
+    def _download(self):
+        """The folder's zip in an anonymous temporary file, positioned at its start."""
+        fh = tempfile.TemporaryFile()
+        try:
+            for chunk in self._download_chunks():
+                fh.write(chunk)
+            fh.seek(0)
+        except BaseException:
+            fh.close()
+            raise
+        return fh
 
     def _download_chunks(self):
         too_big = lambda n: SharedFolderError(
@@ -290,14 +312,23 @@ class DropboxSharedFolderZip(Mapping):
                 if got > self.max_bytes:
                     raise too_big(got)
                 yield chunk
+        if declared and got != declared:
+            raise SharedFolderError(
+                f"the download stopped at {got} of {declared} bytes: try again"
+            )
 
     def _chosen_members(self, z: zipfile.ZipFile) -> dict:
         keep = self.include or (lambda path: True)
+        infos = z.infolist()
+        if len(infos) > self.max_members:
+            raise SharedFolderError(
+                f"the folder's zip has {len(infos)} entries; max_members={self.max_members}"
+            )
         members = {}
-        for info in z.infolist():
+        for info in infos:
             path = _member_path(info.filename)
-            if path is not None and keep(path):
-                members[path] = info
+            if path is not None and path not in members and keep(path):
+                members[path] = info  # the first of entries that name one path
         total = sum(info.file_size for info in members.values())
         if total > self.max_bytes:
             raise SharedFolderError(
