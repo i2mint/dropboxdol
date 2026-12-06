@@ -2,6 +2,7 @@
 
 from typing import Union
 
+import unicodedata
 import dropbox
 from dropbox.exceptions import ApiError, AuthError
 from dropbox.stone_validators import ValidationError as _PathValidationError
@@ -344,6 +345,28 @@ from dol.base import Store
 from dol.paths import PrefixRelativizationMixin
 
 
+def _fold(text):
+    """Case-insensitive, normalisation-insensitive form of a path (``ß`` ~ ``SS``, NFD ~ NFC)."""
+    return unicodedata.normalize("NFC", unicodedata.normalize("NFC", text).casefold())
+
+
+def _folded_prefix_length(_id, prefix):
+    """How many characters of ``_id`` the (differently cased or normalised) ``prefix``
+    covers, or ``None`` if ``_id`` is not under it.
+
+    Folding can change lengths (``ß`` folds to ``ss``), so ``_id`` is not sliced by
+    ``len(prefix)``: try each cut until the folded heads agree.
+    """
+    wanted = _fold(prefix)
+    for n in range(1, len(_id) + 1):
+        head = _fold(_id[:n])
+        if head == wanted:
+            return n
+        if len(head) > len(wanted):
+            break
+    return None
+
+
 class DropboxFiles(PrefixRelativizationMixin, Store, DropboxPersister):
     # def __init__(
     #     self,
@@ -401,9 +424,14 @@ class DropboxFiles(PrefixRelativizationMixin, Store, DropboxPersister):
         # Match the prefix case-insensitively (slicing by its length), and leave truly
         # out-of-scope ids to dol, which raises OutOfScopeKeyError (i2mint/dol#82).
         prefix = self._display_prefix
-        if prefix and _id[: len(prefix)].lower() == prefix.lower():
-            return _id[len(prefix) :]
+        if prefix and (n := _folded_prefix_length(_id, prefix)) is not None:
+            return _id[n:]
         return super()._key_of_id(_id)
+
+    def __contains__(self, k):
+        # Only strings are keys: ``5 in store`` is False, as for DropboxPersister
+        # (the prefix layer would raise TypeError concatenating the prefix and 5).
+        return isinstance(k, str) and super().__contains__(k)
 
 
 DropboxBinaryStore = DropboxFiles  # backwards compatibility
