@@ -137,10 +137,10 @@ data-aria-dark="Switch to auto color mode">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">dropboxdol</span><span class="w"> </span><span class="kn">import</span> <span class="n">DropboxSharedFolderZip</span><span class="p">,</span> <span class="n">shared_folder_name</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">url</span> <span class="o">=</span> <span class="s2">"https://www.dropbox.com/scl/fo/..."</span>
-</span><span data-line="4"><span class="n">shared_folder_name</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>                      <span class="c1"># the folder's name (headers only)</span>
+</span><span data-line="4"><span class="n">shared_folder_name</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>  <span class="c1"># the folder's name (headers only)</span>
 </span><span data-line="5"><span class="n">s</span> <span class="o">=</span> <span class="n">DropboxSharedFolderZip</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">include</span><span class="o">=</span><span class="k">lambda</span> <span class="n">p</span><span class="p">:</span> <span class="n">p</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".mp3"</span><span class="p">))</span>
-</span><span data-line="6"><span class="nb">list</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>                                      <span class="c1"># paths inside the folder</span>
-</span><span data-line="7"><span class="n">s</span><span class="p">[</span><span class="s2">"sub/song.mp3"</span><span class="p">]</span>                            <span class="c1"># bytes</span>
+</span><span data-line="6"><span class="nb">list</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>  <span class="c1"># paths inside the folder</span>
+</span><span data-line="7"><span class="n">s</span><span class="p">[</span><span class="s2">"sub/song.mp3"</span><span class="p">]</span>  <span class="c1"># bytes</span>
 </span></pre></div>
 </div>
 <p>It downloads the folder’s zip once (pass <code class="docutils literal notranslate"><span class="pre">cache_dir=</span></code> to keep it between runs,
@@ -307,7 +307,7 @@ you can update the tokens by doing this:</p>
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-01 15:51 UTC from <a href="https://github.com/i2mint/dropboxdol/commit/6b6bdbced3d1d60e1e9c4bd81f9261d08d3538a7">6b6bdbc</a> (master) · dropboxdol 0.0.17 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-06 05:56 UTC from <a href="https://github.com/i2mint/dropboxdol/commit/d93ca36c0e33dc3b2f37523be1dd5169d540fb74">d93ca36</a> (master) · dropboxdol 0.0.18 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -342,7 +342,7 @@ you can update the tokens by doing this:</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=63b572e7"></script>
+      <script src="_static/documentation_options.js?v=8bafd125"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

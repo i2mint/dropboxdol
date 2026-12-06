@@ -270,218 +270,220 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="140">    <span class="k">if</span> <span class="n">name</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"</span><span class="se">\\</span><span class="s2">"</span> <span class="ow">in</span> <span class="n">name</span><span class="p">:</span>
 </span><span data-line="141">        <span class="k">return</span> <span class="kc">None</span>
 </span><span data-line="142">    <span class="n">p</span> <span class="o">=</span> <span class="n">PurePosixPath</span><span class="p">(</span><span class="n">name</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">))</span>
-</span><span data-line="143">    <span class="k">if</span> <span class="ow">not</span> <span class="n">p</span><span class="o">.</span><span class="n">parts</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="n">part</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">".."</span><span class="p">,</span> <span class="s2">"."</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">name</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)):</span>
-</span><span data-line="144">        <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="145">    <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
-</span><span data-line="146">
-</span><span data-line="147">
+</span><span data-line="143">    <span class="k">if</span> <span class="ow">not</span> <span class="n">p</span><span class="o">.</span><span class="n">parts</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span>
+</span><span data-line="144">        <span class="n">part</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">".."</span><span class="p">,</span> <span class="s2">"."</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">name</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+</span><span data-line="145">    <span class="p">):</span>
+</span><span data-line="146">        <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="147">    <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
+</span><span data-line="148">
+</span><span data-line="149">
 <div class="viewcode-block" id="DropboxSharedFolderZip">
 <a class="viewcode-back" href="../../_autosummary/dropboxdol.shared_folder.html#dropboxdol.shared_folder.DropboxSharedFolderZip">[docs]</a>
-</span><span data-line="148"><span class="k">class</span><span class="w"> </span><span class="nc">DropboxSharedFolderZip</span><span class="p">(</span><span class="n">Mapping</span><span class="p">):</span>
-</span><span data-line="149"><span class="w">    </span><span class="sd">"""The files of a public Dropbox shared folder, ``{path inside the folder: bytes}``,</span>
-</span><span data-line="150"><span class="sd">    read from the folder's zip download, with no token.</span>
-</span><span data-line="151">
-</span><span data-line="152"><span class="sd">    The zip is downloaded once, on first use: into ``cache_dir`` (then reused by later</span>
-</span><span data-line="153"><span class="sd">    instances, until :meth:`refresh`), or into an anonymous temporary file that goes</span>
-</span><span data-line="154"><span class="sd">    away with the object. Folder entries and paths that would leave the folder are not</span>
-</span><span data-line="155"><span class="sd">    keys. The download, and the files it holds once uncompressed, may not exceed</span>
-</span><span data-line="156"><span class="sd">    ``max_bytes`` (:class:`SharedFolderError` otherwise).</span>
-</span><span data-line="157">
-</span><span data-line="158"><span class="sd">    :param url: The shared-folder link (``https://www.dropbox.com/scl/fo/...``).</span>
-</span><span data-line="159"><span class="sd">    :param include: ``include(path) -&gt; bool``: which files are keys (default: all),</span>
-</span><span data-line="160"><span class="sd">        e.g. ``lambda p: p.endswith(".mp3")``. It may not read this store. Excluded files do not count toward</span>
-</span><span data-line="161"><span class="sd">        ``max_bytes`` once the zip is here.</span>
-</span><span data-line="162"><span class="sd">    :param cache_dir: A folder to keep the zip in, named from the link's hash.</span>
-</span><span data-line="163"><span class="sd">    :param max_bytes: Ceiling for the download and for the included files' total size.</span>
-</span><span data-line="164"><span class="sd">    :param max_members: Ceiling for the number of entries in the zip.</span>
-</span><span data-line="165"><span class="sd">    :param http: ``http(url)`` returning a response (a context manager with</span>
-</span><span data-line="166"><span class="sd">        ``.headers`` and ``.read(n)``). Default :func:`urlopen_dropbox`.</span>
-</span><span data-line="167">
-</span><span data-line="168"><span class="sd">    Use it as a context manager (or call :meth:`close`) to release the open zip.</span>
-</span><span data-line="169"><span class="sd">    Reads are thread-safe; iterating while another thread calls :meth:`refresh` is not</span>
-</span><span data-line="170"><span class="sd">    (the keys may come from one download and the values from the next).</span>
-</span><span data-line="171"><span class="sd">    """</span>
-</span><span data-line="172">
-</span><span data-line="173">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span data-line="174">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="175">        <span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="176">        <span class="o">*</span><span class="p">,</span>
-</span><span data-line="177">        <span class="n">include</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="178">        <span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span data-line="179">        <span class="n">max_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DFLT_MAX_BYTES</span><span class="p">,</span>
-</span><span data-line="180">        <span class="n">max_members</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DFLT_MAX_MEMBERS</span><span class="p">,</span>
-</span><span data-line="181">        <span class="n">http</span><span class="p">:</span> <span class="n">Callable</span> <span class="o">=</span> <span class="n">urlopen_dropbox</span><span class="p">,</span>
-</span><span data-line="182">    <span class="p">):</span>
-</span><span data-line="183">        <span class="bp">self</span><span class="o">.</span><span class="n">url</span> <span class="o">=</span> <span class="n">url</span>
-</span><span data-line="184">        <span class="bp">self</span><span class="o">.</span><span class="n">download_url</span> <span class="o">=</span> <span class="n">download_url</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>  <span class="c1"># refuses a bad link before any request</span>
-</span><span data-line="185">        <span class="bp">self</span><span class="o">.</span><span class="n">include</span> <span class="o">=</span> <span class="n">include</span>
-</span><span data-line="186">        <span class="bp">self</span><span class="o">.</span><span class="n">cache_dir</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">cache_dir</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="n">cache_dir</span><span class="p">)</span>
-</span><span data-line="187">        <span class="bp">self</span><span class="o">.</span><span class="n">max_bytes</span> <span class="o">=</span> <span class="n">max_bytes</span>
-</span><span data-line="188">        <span class="bp">self</span><span class="o">.</span><span class="n">max_members</span> <span class="o">=</span> <span class="n">max_members</span>
-</span><span data-line="189">        <span class="bp">self</span><span class="o">.</span><span class="n">http</span> <span class="o">=</span> <span class="n">http</span>
-</span><span data-line="190">        <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">RLock</span><span class="p">()</span>  <span class="c1"># re-entrant, so a re-entry is refused, not hung</span>
-</span><span data-line="191">        <span class="bp">self</span><span class="o">.</span><span class="n">_opening</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span data-line="192">        <span class="bp">self</span><span class="o">.</span><span class="n">_file</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># the open zip's file object</span>
-</span><span data-line="193">        <span class="bp">self</span><span class="o">.</span><span class="n">_zip</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="194">        <span class="bp">self</span><span class="o">.</span><span class="n">_members</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># {path: ZipInfo}</span>
-</span><span data-line="195">
-</span><span data-line="196">    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span data-line="197">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">(</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">url</span><span class="si">!r}</span><span class="s2">)"</span>
-</span><span data-line="198">
-</span><span data-line="199">    <span class="nd">@property</span>
-</span><span data-line="200">    <span class="k">def</span><span class="w"> </span><span class="nf">cache_path</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
-</span><span data-line="201"><span class="w">        </span><span class="sd">"""Where the zip is kept, when ``cache_dir`` is given."""</span>
-</span><span data-line="202">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">cache_dir</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="203">            <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="204">        <span class="n">digest</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">download_url</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">16</span><span class="p">]</span>
-</span><span data-line="205">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">cache_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"dropbox-folder-</span><span class="si">{</span><span class="n">digest</span><span class="si">}</span><span class="s2">.zip"</span>
-</span><span data-line="206">
-</span><span data-line="207">    <span class="c1"># Mapping -------------------------------------------------------------------</span>
+</span><span data-line="150"><span class="k">class</span><span class="w"> </span><span class="nc">DropboxSharedFolderZip</span><span class="p">(</span><span class="n">Mapping</span><span class="p">):</span>
+</span><span data-line="151"><span class="w">    </span><span class="sd">"""The files of a public Dropbox shared folder, ``{path inside the folder: bytes}``,</span>
+</span><span data-line="152"><span class="sd">    read from the folder's zip download, with no token.</span>
+</span><span data-line="153">
+</span><span data-line="154"><span class="sd">    The zip is downloaded once, on first use: into ``cache_dir`` (then reused by later</span>
+</span><span data-line="155"><span class="sd">    instances, until :meth:`refresh`), or into an anonymous temporary file that goes</span>
+</span><span data-line="156"><span class="sd">    away with the object. Folder entries and paths that would leave the folder are not</span>
+</span><span data-line="157"><span class="sd">    keys. The download, and the files it holds once uncompressed, may not exceed</span>
+</span><span data-line="158"><span class="sd">    ``max_bytes`` (:class:`SharedFolderError` otherwise).</span>
+</span><span data-line="159">
+</span><span data-line="160"><span class="sd">    :param url: The shared-folder link (``https://www.dropbox.com/scl/fo/...``).</span>
+</span><span data-line="161"><span class="sd">    :param include: ``include(path) -&gt; bool``: which files are keys (default: all),</span>
+</span><span data-line="162"><span class="sd">        e.g. ``lambda p: p.endswith(".mp3")``. It may not read this store. Excluded files do not count toward</span>
+</span><span data-line="163"><span class="sd">        ``max_bytes`` once the zip is here.</span>
+</span><span data-line="164"><span class="sd">    :param cache_dir: A folder to keep the zip in, named from the link's hash.</span>
+</span><span data-line="165"><span class="sd">    :param max_bytes: Ceiling for the download and for the included files' total size.</span>
+</span><span data-line="166"><span class="sd">    :param max_members: Ceiling for the number of entries in the zip.</span>
+</span><span data-line="167"><span class="sd">    :param http: ``http(url)`` returning a response (a context manager with</span>
+</span><span data-line="168"><span class="sd">        ``.headers`` and ``.read(n)``). Default :func:`urlopen_dropbox`.</span>
+</span><span data-line="169">
+</span><span data-line="170"><span class="sd">    Use it as a context manager (or call :meth:`close`) to release the open zip.</span>
+</span><span data-line="171"><span class="sd">    Reads are thread-safe; iterating while another thread calls :meth:`refresh` is not</span>
+</span><span data-line="172"><span class="sd">    (the keys may come from one download and the values from the next).</span>
+</span><span data-line="173"><span class="sd">    """</span>
+</span><span data-line="174">
+</span><span data-line="175">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span data-line="176">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="177">        <span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="178">        <span class="o">*</span><span class="p">,</span>
+</span><span data-line="179">        <span class="n">include</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="180">        <span class="n">cache_dir</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span data-line="181">        <span class="n">max_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DFLT_MAX_BYTES</span><span class="p">,</span>
+</span><span data-line="182">        <span class="n">max_members</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DFLT_MAX_MEMBERS</span><span class="p">,</span>
+</span><span data-line="183">        <span class="n">http</span><span class="p">:</span> <span class="n">Callable</span> <span class="o">=</span> <span class="n">urlopen_dropbox</span><span class="p">,</span>
+</span><span data-line="184">    <span class="p">):</span>
+</span><span data-line="185">        <span class="bp">self</span><span class="o">.</span><span class="n">url</span> <span class="o">=</span> <span class="n">url</span>
+</span><span data-line="186">        <span class="bp">self</span><span class="o">.</span><span class="n">download_url</span> <span class="o">=</span> <span class="n">download_url</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>  <span class="c1"># refuses a bad link before any request</span>
+</span><span data-line="187">        <span class="bp">self</span><span class="o">.</span><span class="n">include</span> <span class="o">=</span> <span class="n">include</span>
+</span><span data-line="188">        <span class="bp">self</span><span class="o">.</span><span class="n">cache_dir</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">cache_dir</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">Path</span><span class="p">(</span><span class="n">cache_dir</span><span class="p">)</span>
+</span><span data-line="189">        <span class="bp">self</span><span class="o">.</span><span class="n">max_bytes</span> <span class="o">=</span> <span class="n">max_bytes</span>
+</span><span data-line="190">        <span class="bp">self</span><span class="o">.</span><span class="n">max_members</span> <span class="o">=</span> <span class="n">max_members</span>
+</span><span data-line="191">        <span class="bp">self</span><span class="o">.</span><span class="n">http</span> <span class="o">=</span> <span class="n">http</span>
+</span><span data-line="192">        <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">RLock</span><span class="p">()</span>  <span class="c1"># re-entrant, so a re-entry is refused, not hung</span>
+</span><span data-line="193">        <span class="bp">self</span><span class="o">.</span><span class="n">_opening</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span data-line="194">        <span class="bp">self</span><span class="o">.</span><span class="n">_file</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># the open zip's file object</span>
+</span><span data-line="195">        <span class="bp">self</span><span class="o">.</span><span class="n">_zip</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="196">        <span class="bp">self</span><span class="o">.</span><span class="n">_members</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># {path: ZipInfo}</span>
+</span><span data-line="197">
+</span><span data-line="198">    <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span data-line="199">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">(</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">url</span><span class="si">!r}</span><span class="s2">)"</span>
+</span><span data-line="200">
+</span><span data-line="201">    <span class="nd">@property</span>
+</span><span data-line="202">    <span class="k">def</span><span class="w"> </span><span class="nf">cache_path</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
+</span><span data-line="203"><span class="w">        </span><span class="sd">"""Where the zip is kept, when ``cache_dir`` is given."""</span>
+</span><span data-line="204">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">cache_dir</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="205">            <span class="k">return</span> <span class="kc">None</span>
+</span><span data-line="206">        <span class="n">digest</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">download_url</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">16</span><span class="p">]</span>
+</span><span data-line="207">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">cache_dir</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"dropbox-folder-</span><span class="si">{</span><span class="n">digest</span><span class="si">}</span><span class="s2">.zip"</span>
 </span><span data-line="208">
-</span><span data-line="209">    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
-</span><span data-line="210">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>  <span class="c1"># one reader of the zip at a time, never a closed one</span>
-</span><span data-line="211">            <span class="bp">self</span><span class="o">.</span><span class="n">_ensure_open</span><span class="p">()</span>
-</span><span data-line="212">            <span class="n">info</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_members</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
-</span><span data-line="213">            <span class="k">if</span> <span class="n">info</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="214">                <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-</span><span data-line="215">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_zip</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">info</span><span class="p">)</span>
-</span><span data-line="216">
-</span><span data-line="217">    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="218">        <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_loaded</span><span class="p">())</span>
-</span><span data-line="219">
-</span><span data-line="220">    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-</span><span data-line="221">        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_loaded</span><span class="p">())</span>
-</span><span data-line="222">
-</span><span data-line="223">    <span class="k">def</span><span class="w"> </span><span class="fm">__contains__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-</span><span data-line="224">        <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loaded</span><span class="p">()</span>
-</span><span data-line="225">
-</span><span data-line="226">    <span class="c1"># Download --------------------------------------------------------------------</span>
+</span><span data-line="209">    <span class="c1"># Mapping -------------------------------------------------------------------</span>
+</span><span data-line="210">
+</span><span data-line="211">    <span class="k">def</span><span class="w"> </span><span class="fm">__getitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
+</span><span data-line="212">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>  <span class="c1"># one reader of the zip at a time, never a closed one</span>
+</span><span data-line="213">            <span class="bp">self</span><span class="o">.</span><span class="n">_ensure_open</span><span class="p">()</span>
+</span><span data-line="214">            <span class="n">info</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_members</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span data-line="215">            <span class="k">if</span> <span class="n">info</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="216">                <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+</span><span data-line="217">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_zip</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">info</span><span class="p">)</span>
+</span><span data-line="218">
+</span><span data-line="219">    <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="220">        <span class="k">return</span> <span class="nb">iter</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_loaded</span><span class="p">())</span>
+</span><span data-line="221">
+</span><span data-line="222">    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+</span><span data-line="223">        <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_loaded</span><span class="p">())</span>
+</span><span data-line="224">
+</span><span data-line="225">    <span class="k">def</span><span class="w"> </span><span class="fm">__contains__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+</span><span data-line="226">        <span class="k">return</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">and</span> <span class="n">path</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_loaded</span><span class="p">()</span>
 </span><span data-line="227">
+</span><span data-line="228">    <span class="c1"># Download --------------------------------------------------------------------</span>
+</span><span data-line="229">
 <div class="viewcode-block" id="DropboxSharedFolderZip.refresh">
 <a class="viewcode-back" href="../../_autosummary/dropboxdol.shared_folder.html#dropboxdol.shared_folder.DropboxSharedFolderZip.refresh">[docs]</a>
-</span><span data-line="228">    <span class="k">def</span><span class="w"> </span><span class="nf">refresh</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="229"><span class="w">        </span><span class="sd">"""Download the folder again (the cached zip is replaced)."""</span>
-</span><span data-line="230">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
-</span><span data-line="231">            <span class="bp">self</span><span class="o">.</span><span class="n">_close_zip</span><span class="p">()</span>
-</span><span data-line="232">            <span class="bp">self</span><span class="o">.</span><span class="n">_open</span><span class="p">(</span><span class="n">download</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
+</span><span data-line="230">    <span class="k">def</span><span class="w"> </span><span class="nf">refresh</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="231"><span class="w">        </span><span class="sd">"""Download the folder again (the cached zip is replaced)."""</span>
+</span><span data-line="232">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
+</span><span data-line="233">            <span class="bp">self</span><span class="o">.</span><span class="n">_close_zip</span><span class="p">()</span>
+</span><span data-line="234">            <span class="bp">self</span><span class="o">.</span><span class="n">_open</span><span class="p">(</span><span class="n">download</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
 
-</span><span data-line="233">
+</span><span data-line="235">
 <div class="viewcode-block" id="DropboxSharedFolderZip.close">
 <a class="viewcode-back" href="../../_autosummary/dropboxdol.shared_folder.html#dropboxdol.shared_folder.DropboxSharedFolderZip.close">[docs]</a>
-</span><span data-line="234">    <span class="k">def</span><span class="w"> </span><span class="nf">close</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="235"><span class="w">        </span><span class="sd">"""Release the open zip (it is reopened, from the cache or a new download, on</span>
-</span><span data-line="236"><span class="sd">        next use)."""</span>
-</span><span data-line="237">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
-</span><span data-line="238">            <span class="bp">self</span><span class="o">.</span><span class="n">_close_zip</span><span class="p">()</span></div>
+</span><span data-line="236">    <span class="k">def</span><span class="w"> </span><span class="nf">close</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="237"><span class="w">        </span><span class="sd">"""Release the open zip (it is reopened, from the cache or a new download, on</span>
+</span><span data-line="238"><span class="sd">        next use)."""</span>
+</span><span data-line="239">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
+</span><span data-line="240">            <span class="bp">self</span><span class="o">.</span><span class="n">_close_zip</span><span class="p">()</span></div>
 
-</span><span data-line="239">
-</span><span data-line="240">    <span class="k">def</span><span class="w"> </span><span class="fm">__enter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span data-line="241">        <span class="k">return</span> <span class="bp">self</span>
-</span><span data-line="242">
-</span><span data-line="243">    <span class="k">def</span><span class="w"> </span><span class="fm">__exit__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">exc</span><span class="p">):</span>
-</span><span data-line="244">        <span class="bp">self</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
-</span><span data-line="245">
-</span><span data-line="246">    <span class="k">def</span><span class="w"> </span><span class="nf">_loaded</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="247">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
-</span><span data-line="248">            <span class="bp">self</span><span class="o">.</span><span class="n">_ensure_open</span><span class="p">()</span>
-</span><span data-line="249">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_members</span>
-</span><span data-line="250">
-</span><span data-line="251">    <span class="k">def</span><span class="w"> </span><span class="nf">_ensure_open</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="252"><span class="w">        </span><span class="sd">"""Open the zip if it is not (holding ``_lock``): the cached one, else a</span>
-</span><span data-line="253"><span class="sd">        download."""</span>
-</span><span data-line="254">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_members</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="255">            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_opening</span><span class="p">:</span>
-</span><span data-line="256">                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-</span><span data-line="257">                    <span class="s2">"include() read the store it is choosing the keys of"</span>
-</span><span data-line="258">                <span class="p">)</span>
-</span><span data-line="259">            <span class="n">cached</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cache_path</span>
-</span><span data-line="260">            <span class="bp">self</span><span class="o">.</span><span class="n">_opening</span> <span class="o">=</span> <span class="kc">True</span>
-</span><span data-line="261">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="262">                <span class="bp">self</span><span class="o">.</span><span class="n">_open</span><span class="p">(</span><span class="n">download</span><span class="o">=</span><span class="ow">not</span> <span class="p">(</span><span class="n">cached</span> <span class="ow">and</span> <span class="n">cached</span><span class="o">.</span><span class="n">is_file</span><span class="p">()))</span>
-</span><span data-line="263">            <span class="k">finally</span><span class="p">:</span>
-</span><span data-line="264">                <span class="bp">self</span><span class="o">.</span><span class="n">_opening</span> <span class="o">=</span> <span class="kc">False</span>
-</span><span data-line="265">
-</span><span data-line="266">    <span class="k">def</span><span class="w"> </span><span class="nf">_open</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">download</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="267">        <span class="n">cached</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cache_path</span>
-</span><span data-line="268">        <span class="n">fh</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_download</span><span class="p">()</span> <span class="k">if</span> <span class="n">download</span> <span class="k">else</span> <span class="nb">open</span><span class="p">(</span><span class="n">cached</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span>
-</span><span data-line="269">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="270">            <span class="k">if</span> <span class="ow">not</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">is_zipfile</span><span class="p">(</span><span class="n">fh</span><span class="p">):</span>
-</span><span data-line="271">                <span class="k">raise</span> <span class="n">SharedFolderError</span><span class="p">(</span>
-</span><span data-line="272">                    <span class="s2">"Dropbox did not send the folder as a zip "</span>
-</span><span data-line="273">                    <span class="sa">f</span><span class="s2">"(is the link shared with anyone who has it?): </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">url</span><span class="si">!r}</span><span class="s2">"</span>
-</span><span data-line="274">                <span class="p">)</span>
-</span><span data-line="275">            <span class="n">z</span> <span class="o">=</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">ZipFile</span><span class="p">(</span><span class="n">fh</span><span class="p">)</span>
-</span><span data-line="276">            <span class="n">members</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_chosen_members</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
-</span><span data-line="277">            <span class="k">if</span> <span class="n">download</span> <span class="ow">and</span> <span class="n">cached</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="278">                <span class="c1"># only a download that checked out replaces the cached zip</span>
-</span><span data-line="279">                <span class="kn">from</span><span class="w"> </span><span class="nn">dol</span><span class="w"> </span><span class="kn">import</span> <span class="n">atomic_write</span>  <span class="c1"># a crash leaves the old zip, or none</span>
-</span><span data-line="280">
-</span><span data-line="281">                <span class="n">cached</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="282">                <span class="n">fh</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-</span><span data-line="283">                <span class="n">atomic_write</span><span class="p">(</span><span class="n">cached</span><span class="p">,</span> <span class="nb">iter</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">fh</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">CHUNK</span><span class="p">),</span> <span class="sa">b</span><span class="s2">""</span><span class="p">))</span>
-</span><span data-line="284">        <span class="k">except</span> <span class="ne">BaseException</span><span class="p">:</span>
-</span><span data-line="285">            <span class="n">fh</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
-</span><span data-line="286">            <span class="k">raise</span>
-</span><span data-line="287">        <span class="bp">self</span><span class="o">.</span><span class="n">_file</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_zip</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_members</span> <span class="o">=</span> <span class="n">fh</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">members</span>
-</span><span data-line="288">
-</span><span data-line="289">    <span class="k">def</span><span class="w"> </span><span class="nf">_download</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span data-line="290"><span class="w">        </span><span class="sd">"""The folder's zip in an anonymous temporary file, positioned at its start."""</span>
-</span><span data-line="291">        <span class="n">fh</span> <span class="o">=</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryFile</span><span class="p">()</span>
-</span><span data-line="292">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="293">            <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_download_chunks</span><span class="p">():</span>
-</span><span data-line="294">                <span class="n">fh</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
-</span><span data-line="295">            <span class="n">fh</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-</span><span data-line="296">        <span class="k">except</span> <span class="ne">BaseException</span><span class="p">:</span>
-</span><span data-line="297">            <span class="n">fh</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
-</span><span data-line="298">            <span class="k">raise</span>
-</span><span data-line="299">        <span class="k">return</span> <span class="n">fh</span>
-</span><span data-line="300">
-</span><span data-line="301">    <span class="k">def</span><span class="w"> </span><span class="nf">_download_chunks</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-</span><span data-line="302">        <span class="n">too_big</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">n</span><span class="p">:</span> <span class="n">SharedFolderError</span><span class="p">(</span>
-</span><span data-line="303">            <span class="sa">f</span><span class="s2">"the folder's download is </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> bytes or more; max_bytes=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">max_bytes</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="304">        <span class="p">)</span>
-</span><span data-line="305">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">http</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">download_url</span><span class="p">)</span> <span class="k">as</span> <span class="n">response</span><span class="p">:</span>
-</span><span data-line="306">            <span class="n">declared</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Content-Length"</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
-</span><span data-line="307">            <span class="k">if</span> <span class="n">declared</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_bytes</span><span class="p">:</span>
-</span><span data-line="308">                <span class="k">raise</span> <span class="n">too_big</span><span class="p">(</span><span class="n">declared</span><span class="p">)</span>
-</span><span data-line="309">            <span class="n">got</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span data-line="310">            <span class="k">while</span> <span class="n">chunk</span> <span class="o">:=</span> <span class="n">response</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">CHUNK</span><span class="p">):</span>
-</span><span data-line="311">                <span class="n">got</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
-</span><span data-line="312">                <span class="k">if</span> <span class="n">got</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_bytes</span><span class="p">:</span>
-</span><span data-line="313">                    <span class="k">raise</span> <span class="n">too_big</span><span class="p">(</span><span class="n">got</span><span class="p">)</span>
-</span><span data-line="314">                <span class="k">yield</span> <span class="n">chunk</span>
-</span><span data-line="315">        <span class="k">if</span> <span class="n">declared</span> <span class="ow">and</span> <span class="n">got</span> <span class="o">!=</span> <span class="n">declared</span><span class="p">:</span>
-</span><span data-line="316">            <span class="k">raise</span> <span class="n">SharedFolderError</span><span class="p">(</span>
-</span><span data-line="317">                <span class="sa">f</span><span class="s2">"the download stopped at </span><span class="si">{</span><span class="n">got</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="n">declared</span><span class="si">}</span><span class="s2"> bytes: try again"</span>
-</span><span data-line="318">            <span class="p">)</span>
-</span><span data-line="319">
-</span><span data-line="320">    <span class="k">def</span><span class="w"> </span><span class="nf">_chosen_members</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">z</span><span class="p">:</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">ZipFile</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="321">        <span class="n">keep</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">include</span> <span class="ow">or</span> <span class="p">(</span><span class="k">lambda</span> <span class="n">path</span><span class="p">:</span> <span class="kc">True</span><span class="p">)</span>
-</span><span data-line="322">        <span class="n">infos</span> <span class="o">=</span> <span class="n">z</span><span class="o">.</span><span class="n">infolist</span><span class="p">()</span>
-</span><span data-line="323">        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">infos</span><span class="p">)</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_members</span><span class="p">:</span>
-</span><span data-line="324">            <span class="k">raise</span> <span class="n">SharedFolderError</span><span class="p">(</span>
-</span><span data-line="325">                <span class="sa">f</span><span class="s2">"the folder's zip has </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">infos</span><span class="p">)</span><span class="si">}</span><span class="s2"> entries; max_members=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">max_members</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="326">            <span class="p">)</span>
-</span><span data-line="327">        <span class="n">members</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="328">        <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">infos</span><span class="p">:</span>
-</span><span data-line="329">            <span class="n">path</span> <span class="o">=</span> <span class="n">_member_path</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">filename</span><span class="p">)</span>
-</span><span data-line="330">            <span class="k">if</span> <span class="n">path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">path</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">members</span> <span class="ow">and</span> <span class="n">keep</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
-</span><span data-line="331">                <span class="n">members</span><span class="p">[</span><span class="n">path</span><span class="p">]</span> <span class="o">=</span> <span class="n">info</span>  <span class="c1"># the first of entries that name one path</span>
-</span><span data-line="332">        <span class="n">total</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">file_size</span> <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">members</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
-</span><span data-line="333">        <span class="k">if</span> <span class="n">total</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_bytes</span><span class="p">:</span>
-</span><span data-line="334">            <span class="k">raise</span> <span class="n">SharedFolderError</span><span class="p">(</span>
-</span><span data-line="335">                <span class="sa">f</span><span class="s2">"the folder's files take </span><span class="si">{</span><span class="n">total</span><span class="si">}</span><span class="s2"> bytes uncompressed; "</span>
-</span><span data-line="336">                <span class="sa">f</span><span class="s2">"max_bytes=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">max_bytes</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="337">            <span class="p">)</span>
-</span><span data-line="338">        <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">members</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
-</span><span data-line="339">
-</span><span data-line="340">    <span class="k">def</span><span class="w"> </span><span class="nf">_close_zip</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="341">        <span class="n">z</span><span class="p">,</span> <span class="n">fh</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_zip</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_file</span>
-</span><span data-line="342">        <span class="bp">self</span><span class="o">.</span><span class="n">_zip</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_file</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_members</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="343">        <span class="k">if</span> <span class="n">z</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="344">            <span class="n">z</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
-</span><span data-line="345">        <span class="k">if</span> <span class="n">fh</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="346">            <span class="n">fh</span><span class="o">.</span><span class="n">close</span><span class="p">()</span></div>
+</span><span data-line="241">
+</span><span data-line="242">    <span class="k">def</span><span class="w"> </span><span class="fm">__enter__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span data-line="243">        <span class="k">return</span> <span class="bp">self</span>
+</span><span data-line="244">
+</span><span data-line="245">    <span class="k">def</span><span class="w"> </span><span class="fm">__exit__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">exc</span><span class="p">):</span>
+</span><span data-line="246">        <span class="bp">self</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span><span data-line="247">
+</span><span data-line="248">    <span class="k">def</span><span class="w"> </span><span class="nf">_loaded</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="249">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
+</span><span data-line="250">            <span class="bp">self</span><span class="o">.</span><span class="n">_ensure_open</span><span class="p">()</span>
+</span><span data-line="251">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_members</span>
+</span><span data-line="252">
+</span><span data-line="253">    <span class="k">def</span><span class="w"> </span><span class="nf">_ensure_open</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="254"><span class="w">        </span><span class="sd">"""Open the zip if it is not (holding ``_lock``): the cached one, else a</span>
+</span><span data-line="255"><span class="sd">        download."""</span>
+</span><span data-line="256">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_members</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="257">            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_opening</span><span class="p">:</span>
+</span><span data-line="258">                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+</span><span data-line="259">                    <span class="s2">"include() read the store it is choosing the keys of"</span>
+</span><span data-line="260">                <span class="p">)</span>
+</span><span data-line="261">            <span class="n">cached</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cache_path</span>
+</span><span data-line="262">            <span class="bp">self</span><span class="o">.</span><span class="n">_opening</span> <span class="o">=</span> <span class="kc">True</span>
+</span><span data-line="263">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="264">                <span class="bp">self</span><span class="o">.</span><span class="n">_open</span><span class="p">(</span><span class="n">download</span><span class="o">=</span><span class="ow">not</span> <span class="p">(</span><span class="n">cached</span> <span class="ow">and</span> <span class="n">cached</span><span class="o">.</span><span class="n">is_file</span><span class="p">()))</span>
+</span><span data-line="265">            <span class="k">finally</span><span class="p">:</span>
+</span><span data-line="266">                <span class="bp">self</span><span class="o">.</span><span class="n">_opening</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span data-line="267">
+</span><span data-line="268">    <span class="k">def</span><span class="w"> </span><span class="nf">_open</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">download</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="269">        <span class="n">cached</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">cache_path</span>
+</span><span data-line="270">        <span class="n">fh</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_download</span><span class="p">()</span> <span class="k">if</span> <span class="n">download</span> <span class="k">else</span> <span class="nb">open</span><span class="p">(</span><span class="n">cached</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span>
+</span><span data-line="271">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="272">            <span class="k">if</span> <span class="ow">not</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">is_zipfile</span><span class="p">(</span><span class="n">fh</span><span class="p">):</span>
+</span><span data-line="273">                <span class="k">raise</span> <span class="n">SharedFolderError</span><span class="p">(</span>
+</span><span data-line="274">                    <span class="s2">"Dropbox did not send the folder as a zip "</span>
+</span><span data-line="275">                    <span class="sa">f</span><span class="s2">"(is the link shared with anyone who has it?): </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">url</span><span class="si">!r}</span><span class="s2">"</span>
+</span><span data-line="276">                <span class="p">)</span>
+</span><span data-line="277">            <span class="n">z</span> <span class="o">=</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">ZipFile</span><span class="p">(</span><span class="n">fh</span><span class="p">)</span>
+</span><span data-line="278">            <span class="n">members</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_chosen_members</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
+</span><span data-line="279">            <span class="k">if</span> <span class="n">download</span> <span class="ow">and</span> <span class="n">cached</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="280">                <span class="c1"># only a download that checked out replaces the cached zip</span>
+</span><span data-line="281">                <span class="kn">from</span><span class="w"> </span><span class="nn">dol</span><span class="w"> </span><span class="kn">import</span> <span class="n">atomic_write</span>  <span class="c1"># a crash leaves the old zip, or none</span>
+</span><span data-line="282">
+</span><span data-line="283">                <span class="n">cached</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="284">                <span class="n">fh</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span data-line="285">                <span class="n">atomic_write</span><span class="p">(</span><span class="n">cached</span><span class="p">,</span> <span class="nb">iter</span><span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">fh</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">CHUNK</span><span class="p">),</span> <span class="sa">b</span><span class="s2">""</span><span class="p">))</span>
+</span><span data-line="286">        <span class="k">except</span> <span class="ne">BaseException</span><span class="p">:</span>
+</span><span data-line="287">            <span class="n">fh</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span><span data-line="288">            <span class="k">raise</span>
+</span><span data-line="289">        <span class="bp">self</span><span class="o">.</span><span class="n">_file</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_zip</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_members</span> <span class="o">=</span> <span class="n">fh</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">members</span>
+</span><span data-line="290">
+</span><span data-line="291">    <span class="k">def</span><span class="w"> </span><span class="nf">_download</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span data-line="292"><span class="w">        </span><span class="sd">"""The folder's zip in an anonymous temporary file, positioned at its start."""</span>
+</span><span data-line="293">        <span class="n">fh</span> <span class="o">=</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryFile</span><span class="p">()</span>
+</span><span data-line="294">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="295">            <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_download_chunks</span><span class="p">():</span>
+</span><span data-line="296">                <span class="n">fh</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+</span><span data-line="297">            <span class="n">fh</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span data-line="298">        <span class="k">except</span> <span class="ne">BaseException</span><span class="p">:</span>
+</span><span data-line="299">            <span class="n">fh</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span><span data-line="300">            <span class="k">raise</span>
+</span><span data-line="301">        <span class="k">return</span> <span class="n">fh</span>
+</span><span data-line="302">
+</span><span data-line="303">    <span class="k">def</span><span class="w"> </span><span class="nf">_download_chunks</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span data-line="304">        <span class="n">too_big</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">n</span><span class="p">:</span> <span class="n">SharedFolderError</span><span class="p">(</span>
+</span><span data-line="305">            <span class="sa">f</span><span class="s2">"the folder's download is </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> bytes or more; max_bytes=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">max_bytes</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="306">        <span class="p">)</span>
+</span><span data-line="307">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">http</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">download_url</span><span class="p">)</span> <span class="k">as</span> <span class="n">response</span><span class="p">:</span>
+</span><span data-line="308">            <span class="n">declared</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Content-Length"</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)</span>
+</span><span data-line="309">            <span class="k">if</span> <span class="n">declared</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_bytes</span><span class="p">:</span>
+</span><span data-line="310">                <span class="k">raise</span> <span class="n">too_big</span><span class="p">(</span><span class="n">declared</span><span class="p">)</span>
+</span><span data-line="311">            <span class="n">got</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span data-line="312">            <span class="k">while</span> <span class="n">chunk</span> <span class="o">:=</span> <span class="n">response</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">CHUNK</span><span class="p">):</span>
+</span><span data-line="313">                <span class="n">got</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+</span><span data-line="314">                <span class="k">if</span> <span class="n">got</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_bytes</span><span class="p">:</span>
+</span><span data-line="315">                    <span class="k">raise</span> <span class="n">too_big</span><span class="p">(</span><span class="n">got</span><span class="p">)</span>
+</span><span data-line="316">                <span class="k">yield</span> <span class="n">chunk</span>
+</span><span data-line="317">        <span class="k">if</span> <span class="n">declared</span> <span class="ow">and</span> <span class="n">got</span> <span class="o">!=</span> <span class="n">declared</span><span class="p">:</span>
+</span><span data-line="318">            <span class="k">raise</span> <span class="n">SharedFolderError</span><span class="p">(</span>
+</span><span data-line="319">                <span class="sa">f</span><span class="s2">"the download stopped at </span><span class="si">{</span><span class="n">got</span><span class="si">}</span><span class="s2"> of </span><span class="si">{</span><span class="n">declared</span><span class="si">}</span><span class="s2"> bytes: try again"</span>
+</span><span data-line="320">            <span class="p">)</span>
+</span><span data-line="321">
+</span><span data-line="322">    <span class="k">def</span><span class="w"> </span><span class="nf">_chosen_members</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">z</span><span class="p">:</span> <span class="n">zipfile</span><span class="o">.</span><span class="n">ZipFile</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="323">        <span class="n">keep</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">include</span> <span class="ow">or</span> <span class="p">(</span><span class="k">lambda</span> <span class="n">path</span><span class="p">:</span> <span class="kc">True</span><span class="p">)</span>
+</span><span data-line="324">        <span class="n">infos</span> <span class="o">=</span> <span class="n">z</span><span class="o">.</span><span class="n">infolist</span><span class="p">()</span>
+</span><span data-line="325">        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">infos</span><span class="p">)</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_members</span><span class="p">:</span>
+</span><span data-line="326">            <span class="k">raise</span> <span class="n">SharedFolderError</span><span class="p">(</span>
+</span><span data-line="327">                <span class="sa">f</span><span class="s2">"the folder's zip has </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">infos</span><span class="p">)</span><span class="si">}</span><span class="s2"> entries; max_members=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">max_members</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="328">            <span class="p">)</span>
+</span><span data-line="329">        <span class="n">members</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="330">        <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">infos</span><span class="p">:</span>
+</span><span data-line="331">            <span class="n">path</span> <span class="o">=</span> <span class="n">_member_path</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">filename</span><span class="p">)</span>
+</span><span data-line="332">            <span class="k">if</span> <span class="n">path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">path</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">members</span> <span class="ow">and</span> <span class="n">keep</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+</span><span data-line="333">                <span class="n">members</span><span class="p">[</span><span class="n">path</span><span class="p">]</span> <span class="o">=</span> <span class="n">info</span>  <span class="c1"># the first of entries that name one path</span>
+</span><span data-line="334">        <span class="n">total</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">file_size</span> <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">members</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+</span><span data-line="335">        <span class="k">if</span> <span class="n">total</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_bytes</span><span class="p">:</span>
+</span><span data-line="336">            <span class="k">raise</span> <span class="n">SharedFolderError</span><span class="p">(</span>
+</span><span data-line="337">                <span class="sa">f</span><span class="s2">"the folder's files take </span><span class="si">{</span><span class="n">total</span><span class="si">}</span><span class="s2"> bytes uncompressed; "</span>
+</span><span data-line="338">                <span class="sa">f</span><span class="s2">"max_bytes=</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">max_bytes</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="339">            <span class="p">)</span>
+</span><span data-line="340">        <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">members</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
+</span><span data-line="341">
+</span><span data-line="342">    <span class="k">def</span><span class="w"> </span><span class="nf">_close_zip</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="343">        <span class="n">z</span><span class="p">,</span> <span class="n">fh</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_zip</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_file</span>
+</span><span data-line="344">        <span class="bp">self</span><span class="o">.</span><span class="n">_zip</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_file</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_members</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="345">        <span class="k">if</span> <span class="n">z</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="346">            <span class="n">z</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span><span data-line="347">        <span class="k">if</span> <span class="n">fh</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="348">            <span class="n">fh</span><span class="o">.</span><span class="n">close</span><span class="p">()</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -510,7 +512,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=63b572e7"></script>
+      <script src="../../_static/documentation_options.js?v=8bafd125"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

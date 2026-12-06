@@ -1,36 +1,36 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-01T15:51:55Z",
+  "built_at": "2026-12-06T05:56:35Z",
   "package": {
     "name": "dropboxdol",
-    "version": "0.0.17",
+    "version": "0.0.18",
     "display_name": "dropboxdol",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "6b6bdbced3d1d60e1e9c4bd81f9261d08d3538a7",
-    "short_commit": "6b6bdbc",
+    "commit": "d93ca36c0e33dc3b2f37523be1dd5169d540fb74",
+    "short_commit": "d93ca36",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/dropboxdol",
-    "commit_url": "https://github.com/i2mint/dropboxdol/commit/6b6bdbced3d1d60e1e9c4bd81f9261d08d3538a7",
+    "commit_url": "https://github.com/i2mint/dropboxdol/commit/d93ca36c0e33dc3b2f37523be1dd5169d540fb74",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/dropboxdol",
-    "sha": "6b6bdbced3d1d60e1e9c4bd81f9261d08d3538a7",
+    "sha": "d93ca36c0e33dc3b2f37523be1dd5169d540fb74",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "46683802285",
-    "run_url": "https://github.com/i2mint/dropboxdol/actions/runs/46683802285",
+    "run_id": "47615304880",
+    "run_url": "https://github.com/i2mint/dropboxdol/actions/runs/47615304880",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.25",
+    "epythet": "0.2.26",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -60,16 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.18",
+    "latest": "0.0.19",
     "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/dropboxdol && cd dropboxdol\ngit checkout 6b6bdbced3d1d60e1e9c4bd81f9261d08d3538a7\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/dropboxdol && cd dropboxdol\ngit checkout d93ca36c0e33dc3b2f37523be1dd5169d540fb74\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": false,
     "notes": [
-      "The documented version (0.0.17) is behind the latest release on PyPI (0.0.18): `pip install dropboxdol` gives newer code than these docs describe."
+      "The documented version (0.0.18) is behind the latest release on PyPI (0.0.19): `pip install dropboxdol` gives newer code than these docs describe."
     ]
   }
 }
