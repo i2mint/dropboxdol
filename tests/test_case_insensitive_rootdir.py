@@ -40,3 +40,30 @@ def test_out_of_scope_ids_never_become_keys():
     except OutOfScopeKeyError:  # dol that still raises from iteration
         return
     assert keys == ["b.txt"]
+
+
+@pytest.mark.parametrize(
+    "rootdir, displayed",
+    [
+        ("/STRASSE/", "/Straße/a.txt"),  # ß folds to ss: the prefix grows by one char
+        ("/Straße/", "/STRASSE/a.txt"),  # ...and shrinks
+        ("/café/", "/café/a.txt"),  # NFC rootdir, NFD display
+        ("/café/", "/CAFÉ/a.txt"),  # NFD rootdir, NFC display
+    ],
+)
+def test_unicode_case_and_normalisation_folding(rootdir, displayed):
+    assert list(_store(rootdir, [displayed])) == ["a.txt"]
+
+
+def test_a_look_alike_outside_the_rootdir_is_still_out_of_scope():
+    from dol.errors import OutOfScopeKeyError
+
+    s = _store("/Straße/", ["/Strasse2/a.txt"])
+    with pytest.raises(OutOfScopeKeyError):
+        s._key_of_id("/Strasse2/a.txt")
+
+
+@pytest.mark.parametrize("key", [5, None, b"a.txt", ("a",)])
+def test_non_string_keys_are_not_contained(key):
+    s = _store("/r/", [])
+    assert (key in s) is False
