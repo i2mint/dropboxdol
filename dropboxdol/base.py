@@ -262,6 +262,8 @@ class DropboxPersister(Persister):
         return self._con.files_upload(v, k, **self._files_upload_kwargs)
 
     def __delitem__(self, k):
+        if k not in self:  # a folder isn't a key: deleting it would delete all it holds
+            raise KeyError(k)
         return self._con.files_delete_v2(k, self._rev)
 
 

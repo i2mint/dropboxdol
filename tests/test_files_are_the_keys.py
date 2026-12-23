@@ -78,6 +78,17 @@ def test_a_folder_is_not_contained():
     assert "b.txt" in s
 
 
+def test_a_file_can_be_deleted_and_a_folder_can_not():
+    s, con = _with_client(lambda: base.DropboxFiles("/r/"))
+    con.files_get_metadata.return_value = _entry(FolderMetadata, "/r/sub")
+    with pytest.raises(KeyError):
+        del s["sub"]
+    con.files_delete_v2.assert_not_called()
+    con.files_get_metadata.return_value = _entry(FileMetadata, "/r/b.txt")
+    del s["b.txt"]
+    assert con.files_delete_v2.call_args.args[0] == "/r/b.txt"
+
+
 @pytest.mark.parametrize(
     "lookup_error, raised",
     [
