@@ -134,7 +134,9 @@ def _is_file_not_found_error(error_object) -> bool:
         return False
     path_err = err.get_path()
     return (
-        path_err.is_not_found() or path_err.is_malformed_path() or path_err.is_not_file()
+        path_err.is_not_found()
+        or path_err.is_malformed_path()
+        or path_err.is_not_file()
     )
 
 
