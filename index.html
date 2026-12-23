@@ -221,16 +221,16 @@ you can update the tokens by doing this:</p>
 </span><span data-line="7"><span class="n">keys</span>
 </span></pre></div>
 </div>
-<div class="highlight-none notranslate"><div class="highlight"><pre><span></span><span data-line="1">['inner_folder',
-</span><span data-line="2">'b1467f55540c4695bf483bc542e43256',
-</span><span data-line="3">'0b98e2af76c94a0a9cc2808866dd62de',
-</span><span data-line="4">'3372aa35ea444c758bfa2e4599b2576d',
-</span><span data-line="5">'9de9d98a4c4648cca1bc1131c307a365',
-</span><span data-line="6">'91c744890d374dd8bc914f1153311b0c',
-</span><span data-line="7">'57af886dd22f4a23a678a3de3eb996a0',
-</span><span data-line="8">'43ba127e5e9245ec983c9f39e4ed7306']
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span><span data-line="1">['b1467f55540c4695bf483bc542e43256',
+</span><span data-line="2">'0b98e2af76c94a0a9cc2808866dd62de',
+</span><span data-line="3">'3372aa35ea444c758bfa2e4599b2576d',
+</span><span data-line="4">'9de9d98a4c4648cca1bc1131c307a365',
+</span><span data-line="5">'91c744890d374dd8bc914f1153311b0c',
+</span><span data-line="6">'57af886dd22f4a23a678a3de3eb996a0',
+</span><span data-line="7">'43ba127e5e9245ec983c9f39e4ed7306']
 </span></pre></div>
 </div>
+<p>The keys are the files directly in the folder. <code class="docutils literal notranslate"><span class="pre">s[keys[0]]</span></code> gives the bytes of one. Subfolders are not listed, but a file in one can be read by its path: <code class="docutils literal notranslate"><span class="pre">s[&quot;inner_folder/some_file&quot;]</span></code>.</p>
 </section>
 <section id="from-a-local-path-but-talking-to-the-remote-files">
 <h3>From a local path (but talking to the remote files)<a class="headerlink" href="#from-a-local-path-but-talking-to-the-remote-files" title="Link to this heading">#</a></h3>
@@ -241,9 +241,10 @@ you can update the tokens by doing this:</p>
 </span><span data-line="5"><span class="nb">list</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<div class="highlight-none notranslate"><div class="highlight"><pre><span></span><span data-line="1">['/test', '/test.txt', '/another_test.txt']
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span><span data-line="1">['/test.txt', '/another_test.txt']
 </span></pre></div>
 </div>
+<p>The keys are the files, those of subfolders included; folders are not keys.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">t</span><span class="p">[</span><span class="s2">"/test.txt"</span><span class="p">]</span>
 </span></pre></div>
 </div>
@@ -253,7 +254,7 @@ you can update the tokens by doing this:</p>
 </section>
 </section>
 <section id="get-dropbox-links-for-local-files-folders">
-<span id="get-dropbox-links-for-local-filesfolders"></span><h2>Get dropbox links for local files/folders<a class="headerlink" href="#get-dropbox-links-for-local-files-folders" title="Link to this heading">#</a></h2>
+<h2>Get dropbox links for local files/folders<a class="headerlink" href="#get-dropbox-links-for-local-files-folders" title="Link to this heading">#</a></h2>
 <p>(Your token needs the “sharing.write” permission to CREATE a (new) shared link.)</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">dropboxdol</span><span class="w"> </span><span class="kn">import</span> <span class="n">dropbox_link</span>
 </span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="n">local_file</span> <span class="o">=</span> <span class="s1">'/Users/thorwhalen/Dropbox/Apps/py2store/py2store_data/test.txt'</span>
@@ -278,7 +279,7 @@ you can update the tokens by doing this:</p>
 </div>
 </section>
 <section id="easy-read-write-access-to-your-dropbox-files">
-<span id="easy-readwrite-access-to-your-dropbox-files"></span><h2>Easy read/write access to your dropbox files<a class="headerlink" href="#easy-read-write-access-to-your-dropbox-files" title="Link to this heading">#</a></h2>
+<h2>Easy read/write access to your dropbox files<a class="headerlink" href="#easy-read-write-access-to-your-dropbox-files" title="Link to this heading">#</a></h2>
 <p>A persister for dropbox.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 </span><span data-line="2"><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
@@ -307,7 +308,7 @@ you can update the tokens by doing this:</p>
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-06 05:56 UTC from <a href="https://github.com/i2mint/dropboxdol/commit/d93ca36c0e33dc3b2f37523be1dd5169d540fb74">d93ca36</a> (master) · dropboxdol 0.0.18 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-23 15:54 UTC from <a href="https://github.com/i2mint/dropboxdol/commit/a37c01d40c4149f10028b2c7516451578f58ede0">a37c01d</a> (master) · dropboxdol 0.0.19 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -342,7 +343,7 @@ you can update the tokens by doing this:</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=8bafd125"></script>
+      <script src="_static/documentation_options.js?v=2fd7553c"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

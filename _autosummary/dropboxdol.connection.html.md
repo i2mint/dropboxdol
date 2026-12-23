@@ -23,7 +23,7 @@ Copy a configuration file from one location to another.
 
 If the destination file already exists, a FileExistsError will be raised.
 
-### dropboxdol.connection.create_config_file(config_file, , app_key, app_secret, oauth2_access_token=None, oauth2_refresh_token=None)
+### dropboxdol.connection.create_config_file(config_file, `*`, app_key, app_secret, oauth2_access_token=None, oauth2_refresh_token=None)
 
 Create a configuration file for a Dropbox client.
 

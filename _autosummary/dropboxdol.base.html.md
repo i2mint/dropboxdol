@@ -10,31 +10,37 @@ Base functions for dropboxdol.
 
 ### Classes
 
-| [`DropboxBinaryStore`](#dropboxdol.base.DropboxBinaryStore)                              |                          |
-|--------------------------------------------------------------------------------------------------|--------------------------|
-| [`DropboxFiles`](#dropboxdol.base.DropboxFiles)([rootdir, connection_config, ...]) |                          |
-| [`DropboxLinkReaderWithToken`](#dropboxdol.base.DropboxLinkReaderWithToken)(url[, ...])          |                          |
-| [`DropboxPersister`](#dropboxdol.base.DropboxPersister)([rootdir, ...])                | A persister for dropbox. |
-| [`DropboxTextFiles`](#dropboxdol.base.DropboxTextFiles)([rootdir, ...])                |                          |
-| [`DropboxTextStore`](#dropboxdol.base.DropboxTextStore)                                |                          |
+| [`DropboxBinaryStore`](#dropboxdol.base.DropboxBinaryStore)                              |                                                                              |
+|--------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
+| [`DropboxFiles`](#dropboxdol.base.DropboxFiles)([rootdir, connection_config, ...]) |                                                                              |
+| [`DropboxLinkReaderWithToken`](#dropboxdol.base.DropboxLinkReaderWithToken)(url[, ...])          | Read the files of a shared folder, given its link (and a token to ask with). |
+| [`DropboxPersister`](#dropboxdol.base.DropboxPersister)([rootdir, ...])                | A persister for dropbox.                                                     |
+| [`DropboxTextFiles`](#dropboxdol.base.DropboxTextFiles)([rootdir, ...])                |                                                                              |
+| [`DropboxTextStore`](#dropboxdol.base.DropboxTextStore)                                |                                                                              |
 
 ### dropboxdol.base.DropboxBinaryStore
 
 alias of [`DropboxFiles`](#dropboxdol.base.DropboxFiles)
 
-### *class* dropboxdol.base.DropboxFiles(rootdir='', , connection_config='default_dropbox_config.json', files_upload_kwargs=None, files_list_folder_kwargs=None, rev=None)
+### *class* dropboxdol.base.DropboxFiles(rootdir='', `*`, connection_config='default_dropbox_config.json', files_upload_kwargs=None, files_list_folder_kwargs=None, rev=None)
 
 Bases: `PrefixRelativizationMixin`, `Store`, [`DropboxPersister`](#dropboxdol.base.DropboxPersister)
 
-### *class* dropboxdol.base.DropboxLinkReaderWithToken(url, connection_config='default_dropbox_config.json', , path='', recursive=False, include_media_info=False, include_deleted=False, include_has_explicit_shared_members=False, include_mounted_folders=True, limit=None, include_property_groups=None, include_non_downloadable_files=True)
+### *class* dropboxdol.base.DropboxLinkReaderWithToken(url, connection_config='default_dropbox_config.json', `*`, path='', recursive=False, include_media_info=False, include_deleted=False, include_has_explicit_shared_members=False, include_mounted_folders=True, limit=None, include_property_groups=None, include_non_downloadable_files=True)
 
 Bases: `ReadOnlyMixin`, [`DropboxPersister`](#dropboxdol.base.DropboxPersister)
 
-### *class* dropboxdol.base.DropboxPersister(rootdir='', , connection_config='default_dropbox_config.json', files_upload_kwargs=None, files_list_folder_kwargs=None, rev=None)
+Read the files of a shared folder, given its link (and a token to ask with).
+
+The keys are the names of the files directly in the folder (or in its subfolder
+`path`). Subfolders are not keys, but a file in one can be read, by its path
+relative to the folder (`s["inner_folder/a.txt"]`).
+
+### *class* dropboxdol.base.DropboxPersister(rootdir='', `*`, connection_config='default_dropbox_config.json', files_upload_kwargs=None, files_list_folder_kwargs=None, rev=None)
 
 Bases: `KvPersister`
 
-A persister for dropbox.
+A persister for dropbox. Its keys are the paths of the files; folders are not keys.
 You need to have the python connector (if you don’t: pip install dropbox)
 You also need to have a token for your dropbox app. If you don’t it’s a google away.
 Finally, for the test below, you need to put this token in ~/.py2store_configs.json’ under key
@@ -60,7 +66,7 @@ True
 >>> del s['/py2store_data/test/_can_remove']
 ```
 
-### *class* dropboxdol.base.DropboxTextFiles(rootdir='', , connection_config='default_dropbox_config.json', files_upload_kwargs=None, files_list_folder_kwargs=None, rev=None)
+### *class* dropboxdol.base.DropboxTextFiles(rootdir='', `*`, connection_config='default_dropbox_config.json', files_upload_kwargs=None, files_list_folder_kwargs=None, rev=None)
 
 Bases: [`DropboxFiles`](#dropboxdol.base.DropboxFiles)
 
@@ -78,7 +84,7 @@ Raises an exception with detailed information on authentication errors.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### dropboxdol.base.dropbox_link(path, , dropbox_local_rootdir=None, dl=0, access_config='default_dropbox_config.json')
+### dropboxdol.base.dropbox_link(path, `*`, dropbox_local_rootdir=None, dl=0, access_config='default_dropbox_config.json')
 
 Returns a shareable Dropbox URL for the file at the given local path.
 

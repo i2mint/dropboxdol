@@ -5,19 +5,17 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-06 05:56 UTC** from commit <a href="https://github.com/i2mint/dropboxdol/commit/d93ca36c0e33dc3b2f37523be1dd5169d540fb74"><code>d93ca36</code></a> on branch <code>master</code>, for **dropboxdol 0.0.18** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-23 15:54 UTC** from commit <a href="https://github.com/i2mint/dropboxdol/commit/a37c01d40c4149f10028b2c7516451578f58ede0"><code>a37c01d</code></a> on branch <code>master</code>, for **dropboxdol 0.0.19** (from <code>pyproject.toml</code>).
 
-:::{warning}
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.18) is behind the latest release on PyPI (0.0.19): `pip install dropboxdol` gives newer code than these docs describe.
+:::{note}
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 :::
 
 ## Source
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/i2mint/dropboxdol/commit/d93ca36c0e33dc3b2f37523be1dd5169d540fb74"><code>d93ca36c0e33dc3b2f37523be1dd5169d540fb74</code></a> |
+| Commit | <a href="https://github.com/i2mint/dropboxdol/commit/a37c01d40c4149f10028b2c7516451578f58ede0"><code>a37c01d40c4149f10028b2c7516451578f58ede0</code></a> |
 | Branch | <code>master</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -28,15 +26,15 @@ The documentation and the package may be misaligned:
 | | |
 |---|---|
 | Repository | <code>i2mint/dropboxdol</code> |
-| Run | <a href="https://github.com/i2mint/dropboxdol/actions/runs/47615304880">47615304880</a> |
+| Run | <a href="https://github.com/i2mint/dropboxdol/actions/runs/51373816041">51373816041</a> |
 | Ref | <code>refs/heads/master</code> |
-| Event commit | <code>d93ca36c0e33dc3b2f37523be1dd5169d540fb74</code> (in the history of the built commit) |
+| Event commit | <code>a37c01d40c4149f10028b2c7516451578f58ede0</code> (in the history of the built commit) |
 
 ## Tools
 
 | | |
 |---|---|
-| epythet | 0.2.26 |
+| epythet | 0.2.28 |
 | Sphinx | 9.1.1 |
 | docutils | 0.22.4 |
 | Python | 3.12.16 |
@@ -55,14 +53,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/dropboxdol/0.0.19/">0.0.19</a>, newer than the documented version (0.0.18).
+Latest release: <a href="https://pypi.org/project/dropboxdol/0.0.19/">0.0.19</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/dropboxdol && cd dropboxdol
-git checkout d93ca36c0e33dc3b2f37523be1dd5169d540fb74
-pip install "epythet==0.2.26"
+git checkout a37c01d40c4149f10028b2c7516451578f58ede0
+pip install "epythet==0.2.28"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

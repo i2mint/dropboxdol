@@ -144,7 +144,7 @@ it as untrusted text.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### dropboxdol.shared_folder.urlopen_dropbox(url, , timeout=60)
+### dropboxdol.shared_folder.urlopen_dropbox(url, `*`, timeout=60)
 
 GET `url` (a response: a context manager with `.headers` and `.read(n)`),
 following redirects only to Dropbox’s https hosts. The default `http` here.
