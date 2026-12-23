@@ -112,14 +112,15 @@ keys = list(s)
 keys
 ```
 
-    ['inner_folder',
-    'b1467f55540c4695bf483bc542e43256',
+    ['b1467f55540c4695bf483bc542e43256',
     '0b98e2af76c94a0a9cc2808866dd62de',
     '3372aa35ea444c758bfa2e4599b2576d',
     '9de9d98a4c4648cca1bc1131c307a365',
     '91c744890d374dd8bc914f1153311b0c',
     '57af886dd22f4a23a678a3de3eb996a0',
     '43ba127e5e9245ec983c9f39e4ed7306']
+
+The keys are the files directly in the folder. `s[keys[0]]` gives the bytes of one. Subfolders are not listed, but a file in one can be read by its path: `s["inner_folder/some_file"]`.
 
 
 ### From a local path (but talking to the remote files)
@@ -132,7 +133,9 @@ t = DropboxFiles("/Apps/py2store/py2store_data")
 list(t)
 ```
 
-    ['/test', '/test.txt', '/another_test.txt']
+    ['/test.txt', '/another_test.txt']
+
+The keys are the files, those of subfolders included; folders are not keys.
 
 ```python
 t["/test.txt"]

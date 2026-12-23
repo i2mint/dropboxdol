@@ -118,23 +118,24 @@ def dropbox_link(
 
 from dropbox import Dropbox
 from dropbox.files import DownloadError
-from dropbox.files import LookupError as DropboxLookupError
 from dropbox.exceptions import ApiError
-from dropbox.files import WriteMode, SharedLink
+from dropbox.files import DeletedMetadata, FolderMetadata, SharedLink, WriteMode
+from dropbox.sharing import FolderLinkMetadata
 
 from dol.base import Persister
 from dol.mixins import ReadOnlyMixin
 
 
-def _is_file_not_found_error(error_object):
-    if isinstance(error_object, ApiError):
-        if len(error_object.args) >= 2:
-            err = error_object.args[1]
-            if isinstance(err, DownloadError) and isinstance(
-                err.get_path(), DropboxLookupError
-            ):
-                return True
-    return False
+def _is_file_not_found_error(error_object) -> bool:
+    """Whether a ``files_download`` ApiError means "no file at that path" (nothing there,
+    or a folder), as opposed to a file that can't be read (restricted, unsupported...)."""
+    err = error_object.error
+    if not (isinstance(err, DownloadError) and err.is_path()):
+        return False
+    path_err = err.get_path()
+    return (
+        path_err.is_not_found() or path_err.is_malformed_path() or path_err.is_not_file()
+    )
 
 
 def _is_path_lookup_miss(error_object) -> bool:
@@ -146,9 +147,23 @@ def _is_path_lookup_miss(error_object) -> bool:
     return path_err.is_not_found() or path_err.is_malformed_path()
 
 
+def _is_file_entry(entry) -> bool:
+    """Whether a listed entry is a file: not a folder, nor something deleted."""
+    return not isinstance(entry, (FolderMetadata, DeletedMetadata))
+
+
+def _downloaded_bytes(k, response) -> bytes:
+    if response.status_code != HTTP_OK:
+        raise ValueError(
+            f"Download of {k!r} answered HTTP {response.status_code}, "
+            f"not {HTTP_OK} (yet the file seems to exist)."
+        )
+    return response.content
+
+
 class DropboxPersister(Persister):
     """
-    A persister for dropbox.
+    A persister for dropbox. Its keys are the paths of the files; folders are not keys.
     You need to have the python connector (if you don't: pip install dropbox)
     You also need to have a token for your dropbox app. If you don't it's a google away.
     Finally, for the test below, you need to put this token in ~/.py2store_configs.json' under key
@@ -207,7 +222,11 @@ class DropboxPersister(Persister):
         while True:
             # ``path_display`` is null for entries that aren't mounted: they have no
             # path to address them by, so they can't be keys.
-            yield from (x.path_display for x in r.entries if x.path_display is not None)
+            yield from (
+                x.path_display
+                for x in r.entries
+                if x.path_display is not None and _is_file_entry(x)
+            )
             if not r.has_more:
                 break
             r = self._con.files_list_folder_continue(r.cursor)
@@ -218,7 +237,7 @@ class DropboxPersister(Persister):
         if not isinstance(k, str):
             return False
         try:
-            self._con.files_get_metadata(k)
+            metadata = self._con.files_get_metadata(k)
         except _PathValidationError:
             # the SDK rejects, before any request, a key that isn't a valid path
             # (e.g. 'a.txt' under the default rootdir ''): it can't be in the store
@@ -227,7 +246,7 @@ class DropboxPersister(Persister):
             if _is_path_lookup_miss(e):
                 return False
             raise
-        return True
+        return _is_file_entry(metadata)
 
     def __getitem__(self, k):
         try:
@@ -237,13 +256,7 @@ class DropboxPersister(Persister):
                 raise KeyError(f"Key doesn't exist: {k}")
             raise
 
-        if contents_response.status_code != HTTP_OK:
-            raise ValueError(
-                f"Download of {k!r} answered HTTP {contents_response.status_code}, "
-                f"not {HTTP_OK} (yet the file seems to exist)."
-            )
-
-        return contents_response.content
+        return _downloaded_bytes(k, contents_response)
 
     def __setitem__(self, k, v):
         return self._con.files_upload(v, k, **self._files_upload_kwargs)
@@ -260,7 +273,24 @@ def _entry_is_file(entry):
     return hasattr(entry, "is_downloadable")
 
 
+def _is_link_miss(error_object) -> bool:
+    """Whether an ApiError of a shared-link endpoint means "no file there" (nothing
+    there, or a folder)."""
+    err = error_object.error
+    return any(
+        getattr(err, is_miss, lambda: False)()
+        for is_miss in ("is_shared_link_not_found", "is_shared_link_is_directory")
+    )
+
+
 class DropboxLinkReaderWithToken(ReadOnlyMixin, DropboxPersister):
+    """Read the files of a shared folder, given its link (and a token to ask with).
+
+    The keys are the names of the files directly in the folder (or in its subfolder
+    ``path``). Subfolders are not keys, but a file in one can be read, by its path
+    relative to the folder (``s["inner_folder/a.txt"]``).
+    """
+
     def __init__(
         self,
         url,
@@ -293,7 +323,38 @@ class DropboxLinkReaderWithToken(ReadOnlyMixin, DropboxPersister):
         )
 
     def __iter__(self):
-        return (x.name for x in self._raw_iter())
+        return (x.name for x in self._raw_iter() if _is_file_entry(x))
+
+    def _path_in_link(self, k) -> str:
+        """The path of key ``k`` relative to the shared folder, as the API takes it."""
+        folder = self.files_list_folder_kwargs["path"].strip("/")
+        return "/" + "/".join(filter(None, [folder, k.strip("/")]))
+
+    def __contains__(self, k):
+        if not isinstance(k, str) or not k.strip("/"):
+            return False
+        try:
+            metadata = self._con.sharing_get_shared_link_metadata(
+                self.url, path=self._path_in_link(k)
+            )
+        except ApiError as e:
+            if _is_link_miss(e):
+                return False
+            raise
+        return not isinstance(metadata, FolderLinkMetadata)
+
+    def __getitem__(self, k):
+        if not isinstance(k, str) or not k.strip("/"):
+            raise KeyError(k)
+        try:
+            _, response = self._con.sharing_get_shared_link_file(
+                self.url, path=self._path_in_link(k)
+            )
+        except ApiError as e:
+            if _is_link_miss(e):
+                raise KeyError(f"No file {k!r} at {self.url} (or no such link)") from e
+            raise
+        return _downloaded_bytes(k, response)
 
     def _raw_iter(self):
         client = self._con
