@@ -135,7 +135,12 @@ list(t)
 
     ['/test.txt', '/another_test.txt']
 
-The keys are the files, those of subfolders included; folders are not keys.
+Keys include downloadable files in subfolders. Folders and files that require
+export are skipped.
+
+Use the same leading slash as in the listing. For example, `DropboxFiles()`
+and `DropboxFiles("/reports")` use `"/test.txt"`, while `DropboxFiles("/reports/")`
+uses `"test.txt"`. A missing or extra slash raises `KeyError` on lookup.
 
 ```python
 t["/test.txt"]

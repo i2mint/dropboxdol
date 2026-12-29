@@ -78,6 +78,21 @@ def test_a_folder_is_not_contained():
     assert "b.txt" in s
 
 
+def test_non_downloadable_files_are_not_keys():
+    s, con = _with_client(lambda: base.DropboxFiles("/r/"))
+    paper = FileMetadata(name="doc", path_display="/r/doc", is_downloadable=False)
+    con.files_list_folder.return_value = _page(paper, _entry(FileMetadata, "/r/a"))
+    con.files_get_metadata.return_value = paper
+    con.files_download.return_value = (None, NS(status_code=200, content=b"A"))
+
+    assert dict(s.items()) == {"a": b"A"}
+    con.files_download.assert_called_once_with("/r/a")
+    assert "doc" not in s
+    with pytest.raises(KeyError):
+        del s["doc"]
+    con.files_delete_v2.assert_not_called()
+
+
 def test_a_file_can_be_deleted_and_a_folder_can_not():
     s, con = _with_client(lambda: base.DropboxFiles("/r/"))
     con.files_get_metadata.return_value = _entry(FolderMetadata, "/r/sub")

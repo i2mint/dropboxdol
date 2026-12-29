@@ -150,8 +150,11 @@ def _is_path_lookup_miss(error_object) -> bool:
 
 
 def _is_file_entry(entry) -> bool:
-    """Whether a listed entry is a file: not a folder, nor something deleted."""
-    return not isinstance(entry, (FolderMetadata, DeletedMetadata))
+    """Only include files that Dropbox can download without an export."""
+    return (
+        not isinstance(entry, (FolderMetadata, DeletedMetadata))
+        and getattr(entry, "is_downloadable", True) is not False
+    )
 
 
 def _downloaded_bytes(k, response) -> bytes:
@@ -493,10 +496,22 @@ class DropboxFiles(PrefixRelativizationMixin, Store, DropboxPersister):
             return _id[n:]
         return super()._key_of_id(_id)
 
+    def _id_of_key(self, k):
+        # Listing strips the rootdir, including its trailing slash if present.
+        # Exactly one of the rootdir and the key must supply the separator.
+        needs_slash = not self._prefix.endswith("/")
+        if not isinstance(k, str) or k.startswith("/") != needs_slash:
+            raise KeyError(k)
+        if not k or k.endswith("/") or "//" in k:
+            raise KeyError(k)
+        return super()._id_of_key(k)
+
     def __contains__(self, k):
-        # Only strings are keys: ``5 in store`` is False, as for DropboxPersister
-        # (the prefix layer would raise TypeError concatenating the prefix and 5).
-        return isinstance(k, str) and super().__contains__(k)
+        try:
+            path = self._id_of_key(k)
+        except KeyError:
+            return False
+        return path in self.store
 
 
 DropboxBinaryStore = DropboxFiles  # backwards compatibility
